@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { API_URL } from '../../config';
-import { Sparkles, Upload, Check, ChevronLeft, ArrowRight, RefreshCw, LogOut, Shirt, UserCheck, Wind, Star, Layers, Image, X, Camera, ShieldCheck, Timer } from 'lucide-react';
+import { Upload, Check, RefreshCw, X, Camera } from 'lucide-react';
 import { newClientRequestId, recoverGeneration, userFacingMessage, userFacingError } from '../../utils/generationRecovery';
 import { toUploadableJpeg, uploadSelfie } from '../../utils/imageUpload';
 
@@ -15,6 +15,9 @@ import { motion } from 'framer-motion';
 import { getVendorToken, clearVendorSession, isGuestMode as readGuestMode, clearGuestMode, getGuestDeviceId } from '../../utils/auth';
 import { categoryLabel } from '../../utils/categories';
 import { keepGuestLook, takeGuestLook } from '../../utils/pendingLook';
+import AppBar, { BarButton } from '../../components/ui/AppBar';
+import Dialog from '../../components/ui/Dialog';
+import { useIsTouchDevice } from '../../utils/device';
 
 /**
  * Every asset here used to point at http://localhost:3845 -- the local asset server of the
@@ -196,6 +199,7 @@ const DEFAULT_MODELS_BY_CATEGORY = {
 
 export default function TryonWorkspace({ onExit }) {
   const navigate = useNavigate();
+  const isTouch = useIsTouchDevice();
   const getHeaders = () => {
     const token = getVendorToken();
     return {
@@ -259,6 +263,8 @@ export default function TryonWorkspace({ onExit }) {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showSampleModal, setShowSampleModal] = useState(false);
   const [restoredNote, setRestoredNote] = useState(null);
+  const [genError, setGenError] = useState('');
+  const [saveError, setSaveError] = useState('');
 
   // A look made as a guest, kept while they created an account: show it and save it to the new
   // library, instead of the empty workspace they used to come back to.
@@ -434,7 +440,7 @@ export default function TryonWorkspace({ onExit }) {
       navigate('/login', { state: { returnTo: '/workspace' } });
       return;
     }
-    setTryonState('generating');
+    setGenError(''); setTryonState('generating');
     setIsSaved(false);
     setProgress(0); setProgressStage(0);
     const interval = setInterval(() => {
@@ -554,555 +560,242 @@ export default function TryonWorkspace({ onExit }) {
       console.error('[Workspace]', err);
       clearInterval(interval);
       setTryonState('initial');
-      alert(userFacingMessage(err));
+      setGenError(userFacingMessage(err));
     }
   };
 
   // 1. AUTH GATE / SIGNUP SCREEN (REMOVED - HANDLED BY ROUTER)
 
   // 3. MAIN ATELIER / WORKSPACE FLOW
-  return (
-    <div className="bg-[#FAF7F2] min-h-screen flex flex-col font-sans text-[#1A1410] antialiased select-none select-text relative">
+  const DUPATTA_OPTIONS = [
+    { url: null, name: 'As in the photos', note: 'No set drape' },
+    { url: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/lehanga_duppatta1.jpg', name: 'Single shoulder', note: 'Swept across the front' },
+    { url: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/lehangaduppatta2.jpg', name: 'Front pleat', note: 'Falls over one arm' },
+  ];
+  const models = defaultModels.length > 0 ? defaultModels : [
+    { name: 'Classic Studio', img: imgModelClassicStudio },
+    { name: 'Heritage Court', img: imgModelHeritageCourt },
+  ];
+  const canGenerate = tryonState !== 'generating' && isGarmentUploadValid() && !!selectedModel;
+  const stageImage = tryonState === 'generated'
+    ? (resultImageUrl || defaultModels.find(m => m.name === selectedModel)?.img)
+    : (defaultModels.find(m => m.name === selectedModel)?.img || imgSilhouetteIcon);
+  const missingHint = !isGarmentUploadValid()
+    ? 'Add the garment photos to start.'
+    : !selectedModel ? 'Choose a model to start.' : '';
 
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        @keyframes scan {
-          0% { top: 0%; }
-          50% { top: 100%; }
-          100% { top: 0%; }
-        }
-        .animate-scan {
-          animation: scan 2.5s linear infinite;
-        }
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(6px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fade-in {
-          animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-      `}} />
+  const handleSave = async () => {
+    setSaveError('');
+    if (isGuestMode) { setShowGuestSaveModal(true); return; }
+    if (!currentGenerationId) return;
+    setIsSaving(true);
+    try {
+      const res = await fetch(`${API_URL}/api/tryon/save-to-library`, {
+        method: 'POST', headers: getHeaders(), body: JSON.stringify({ generationId: currentGenerationId })
+      });
+      if (!res.ok) throw new Error(`save failed: ${res.status}`);
+      setCurrentGenerationId(null);
+      setIsSaved(true);
+    } catch (err) {
+      console.error(err);
+      setSaveError('That look could not be saved. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
-      {/* Header */}
-      <header className="bg-[#FAF7F2] border-b border-[rgba(26,20,16,0.08)] h-[60px] flex items-center justify-between px-4 md:px-[64px] relative shrink-0 z-20">
-        <div className="flex items-center gap-[48px]">
-          <img
-            onClick={onExit}
-            src="/TRYON2BUY%20LOGO%20(black%20).png"
-            alt="TryOn2Buy Logo"
-            className="h-10 md:h-12 object-contain cursor-pointer hover:opacity-80 transition-opacity"
-          />
-          <nav className="hidden md:flex gap-[32px] text-[12px] tracking-[1.6px] uppercase font-bold">
-            <span className="text-accent border-accent border-b border-solid pb-[2px] leading-[24px] cursor-pointer">VIRTUAL TRY-ON</span>
-          </nav>
-        </div>
-
-        <div className="flex items-center gap-3 md:gap-[24px]">
-          <button
-            onClick={() => navigate(isGuestMode ? '/shop/demo' : '/gallery')}
-            className="text-[11px] md:text-[11px] font-bold tracking-[1px] uppercase flex items-center gap-1.5 transition-all text-[#1A1410] bg-white border border-[#1A1410]/20 px-3 py-1.5 md:px-4 md:py-2 hover:border-[#1A1410] hover:bg-[#1A1410] hover:text-white shadow-sm whitespace-nowrap"
-          >
-            <Image className="w-3 h-3 md:w-3.5 md:h-3.5" />
-            <span className="hidden sm:inline">MY TRYON GALLERY</span>
-            <span className="sm:hidden">GALLERY</span>
-          </button>
-
-          <div className="h-4 w-px bg-[rgba(26,20,16,0.15)] hidden md:block" />
-
-          <button
-            onClick={handleLogout}
-            aria-label={isGuestMode ? 'Exit guest mode' : 'Log out'}
-            className="text-[11px] md:text-[11px] font-bold tracking-[1px] uppercase flex items-center gap-1.5 transition-colors text-[#1A1410] hover:text-red-600 whitespace-nowrap"
-          >
-            <LogOut className="w-3 h-3 md:w-3.5 md:h-3.5" />
-            <span className="hidden sm:inline">{isGuestMode ? 'Exit Guest Mode' : 'Logout'}</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Main Content Pane */}
-      <div className="flex-1 flex flex-col-reverse md:flex-row relative z-10 overflow-y-auto md:overflow-clip">
-
-        {/* Left Side Console Column */}
-        <aside className="w-full md:w-[420px] bg-[#FAF7F2] border-r border-[rgba(26,20,16,0.08)] overflow-y-auto px-6 py-5 shrink-0 flex flex-col gap-4 custom-scrollbar">
-
-          {/* Back button to Choice Screen (only shown during personalization now) */}
-
-
-          {/* Workspace Header */}
-          <div className="space-y-0.5">
-            <h2 className="font-serif text-[18px] font-normal leading-tight text-[#1A1410]">
-              Virtual Fitting Room
-            </h2>
-          </div>
-
-          {/* Step 1: SELECT CATEGORY */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="bg-[#1a1410] text-[#faf7f2] size-5 flex items-center justify-center text-[11px] font-bold">1</div>
-              <h3 className="text-[11px] tracking-[1.5px] uppercase font-bold text-[#1A1410]">SELECT CATEGORY</h3>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { key: "SAREE", icon: Wind },
-                { key: "LEHANGA", icon: Sparkles },
-                { key: "ANARKALI", icon: Star },
-                { key: "KURTHI", icon: Shirt },
-                { key: "SHARARA", icon: Layers }
-              ].map((cat) => {
-                const isActive = category === cat.key;
-                return (
-                  <button
-                    key={cat.key}
-                    onClick={() => handleCategorySelect(cat.key)}
-                    className={`group h-[48px] flex items-center justify-center px-2 border transition-all duration-300 ${isActive
-                      ? 'bg-[#FFFFFF] border-accent ring-[1px] ring-accent'
-                      : 'bg-white border-[rgba(26,20,16,0.08)] hover:border-accent hover:shadow-[0_4px_15px_rgb(194,65,12,0.1)] hover:scale-[1.01]'
-                      }`}
-                  >
-                    <span className={`text-[11px] font-bold tracking-[1px] uppercase whitespace-nowrap transition-colors ${isActive ? 'text-accent' : 'text-muted group-hover:text-[#1A1410]'}`}>
-                      {categoryLabel(cat.key)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Step 2: UPLOAD GARMENT */}
-          <div className="space-y-5">
-            <div className="flex items-center gap-2">
-              <div className="bg-[#1a1410] text-[#faf7f2] size-4 flex items-center justify-center text-[11px] font-bold">2</div>
-              <h3 className="text-[11px] tracking-[1px] uppercase font-bold text-[#1A1410]">UPLOAD GARMENT</h3>
-            </div>
-
-            {category === 'SAREE' ? (
-              <div className="bg-[#f2efe9] px-4 py-3 border-l-2 border-accent rounded-sm text-[12px] text-[#3d342c] font-sans leading-relaxed -mt-2">
-                <span className="font-bold text-[#1a1410]">Note:</span> Upload the saree as a flat lay or draped on a mannequin. Blouse is optional — if not uploaded, the blouse from the saree image will be used.
-              </div>
-            ) : (
-              <div className="bg-[#f2efe9] px-4 py-3 border-l-2 border-accent rounded-sm text-[12px] text-[#3d342c] font-sans leading-relaxed -mt-2">
-                <span className="font-bold text-[#1a1410]">Note:</span> Please upload flat lay or mannequin photos of the actual stitched {categoryLabel(category).toLowerCase()}. Do not upload unstitched fabric pieces. Ensure each specific garment part is uploaded into its corresponding slot below for optimal draping.
-              </div>
-            )}
-            {(() => {
-              const renderSlot = (slot) => {
-                if (!slot) return null;
-                const slotData = garmentUploads[slot.id];
-                return (
-                  <div
-                    key={slot.id}
-                    onDrop={(e) => handleGarmentDrop(slot.id, e)}
-                    onDragOver={handleDragOver}
-                    className="relative border border-dashed border-[#dcd6cc] bg-[#fdfcf9] rounded-xl overflow-hidden flex flex-col items-center justify-center min-h-[140px] group hover:border-accent hover:bg-white hover:shadow-sm transition-all duration-300"
-                  >
-                    <input id={`file-${slot.id}`} type="file" accept="image/*" onChange={(e) => handleGarmentSlotChange(slot.id, e)} className="hidden" />
-                    <input id={`camera-${slot.id}`} type="file" accept="image/*" capture="environment" onChange={(e) => handleGarmentSlotChange(slot.id, e)} className="hidden" />
-
-                    <div className="absolute top-3 left-0 right-0 text-center pointer-events-none z-10">
-                      <span className="text-[11px] uppercase font-bold tracking-widest text-[#1A1410] bg-[#fdfcf9] group-hover:bg-white px-2 transition-colors">
-                        {slot.label} {slot.required && <span className="text-red-700">*</span>}
-                      </span>
-                    </div>
-
-                    {slotData ? (
-                      <>
-                        <div className="relative w-full h-[100px] flex items-center justify-center p-4 mt-6">
-                          <img src={slotData.url} alt={slot.label} className="max-h-full max-w-full object-contain drop-shadow-md group-hover:scale-95 transition-transform duration-500" />
-                        </div>
-                        {/* Phones have no hover: an always-visible remove, instead of an invisible
-                            overlay that caught every tap on the slot. */}
-                        <button
-                          type="button"
-                          onClick={(e) => handleRemoveGarmentSlot(slot.id, e)}
-                          aria-label={`Remove ${slot.label}`}
-                          className="md:hidden absolute top-2 right-2 z-20 bg-white text-red-500 rounded-full p-1.5 shadow"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                        <div className="hidden md:flex absolute inset-0 bg-[#1a1410]/40 opacity-0 group-hover:opacity-100 transition-all duration-300 backdrop-blur-[2px] items-center justify-center rounded-xl z-20">
-                          <button
-                            type="button"
-                            onClick={(e) => handleRemoveGarmentSlot(slot.id, e)}
-                            className="bg-white text-red-500 hover:bg-red-500 hover:text-white px-3 py-1.5 text-[11px] font-bold tracking-[1px] uppercase transition-all duration-300 shadow-[0_4px_10px_rgba(0,0,0,0.1)] flex items-center gap-1.5 transform translate-y-2 group-hover:translate-y-0"
-                          >
-                            <X className="w-3 h-3" />
-                            Remove
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="flex flex-col items-center gap-2 mt-6 opacity-70 group-hover:opacity-100 transition-opacity w-full h-full justify-center pb-2">
-                        <div className="flex items-center gap-6">
-                          {/* Upload from Gallery / Main Upload */}
-                          <label htmlFor={`file-${slot.id}`} className="flex flex-col items-center gap-1.5 md:gap-2 cursor-pointer group/upload">
-                            <div className="bg-[#f2efe9] p-2.5 md:p-3 rounded-full group-hover/upload:bg-[#ede8df] group-hover/upload:scale-110 group-hover/upload:shadow-sm transition-all duration-300">
-                              <Upload className="h-4 w-4 text-accent" />
-                            </div>
-                            <span className="text-[11px] font-bold text-[#1A1410] uppercase tracking-widest md:hidden">Gallery</span>
-                            <span className="hidden md:block text-[11px] font-bold text-[#1A1410] uppercase tracking-widest whitespace-nowrap">Upload</span>
-                          </label>
-
-                          {/* Take Photo (Mobile Only) */}
-                          <label htmlFor={`camera-${slot.id}`} className="flex flex-col items-center gap-1.5 cursor-pointer group/camera md:hidden">
-                            <div className="bg-[#f2efe9] p-2.5 rounded-full group-hover/camera:bg-[#ede8df] group-hover/camera:scale-110 group-hover/camera:shadow-sm transition-all duration-300">
-                              <Camera className="h-4 w-4 text-accent" />
-                            </div>
-                            <span className="text-[11px] font-bold text-[#1A1410] uppercase tracking-widest">Camera</span>
-                          </label>
-                        </div>
-                        <div className="text-[11px] text-muted font-sans mt-0.5">JPG or PNG photo</div>
-                      </div>
-                    )}
-                  </div>
-                );
-              };
-
-              return category === 'SAREE' ? (
-                <div className="grid grid-cols-2 gap-3">
-                  {activeSlots.map(renderSlot)}
-                </div>
-              ) : (
-                <div className="flex flex-col gap-5">
-                  <div>
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="h-px bg-[#e5e0d8] flex-1"></div>
-                      <span className="text-[11px] uppercase font-bold tracking-[2px] text-[#1A1410]">Full Garment</span>
-                      <div className="h-px bg-[#e5e0d8] flex-1"></div>
-                    </div>
-                    {renderSlot(activeSlots.find(s => s.id === 'full'))}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="h-px bg-[#e5e0d8] flex-1"></div>
-                      <span className="text-[11px] uppercase font-bold tracking-[2px] text-[#1A1410]">
-                        Garment Parts {category === 'LEHANGA' ? '& Dupatta Style (Optional)' : ''}
-                      </span>
-                      <div className="h-px bg-[#e5e0d8] flex-1"></div>
-                    </div>
-                    <div className={`grid grid-cols-2 ${category === 'LEHANGA' ? 'lg:grid-cols-4' : ''} gap-3`}>
-                      {renderSlot(activeSlots.find(s => s.id === 'top'))}
-                      {renderSlot(activeSlots.find(s => s.id === 'bottom'))}
-
-                      {/* Dupatta Drape Style Selection (Lehenga Only) */}
-                      {category === 'LEHANGA' && (
-                        [
-                          { id: 'style_1', name: 'Classic Single-Shoulder', url: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/lehanga_duppatta1.jpg' },
-                          { id: 'style_2', name: 'Traditional Front Pleat', url: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/lehangaduppatta2.jpg' }
-                        ].map(style => (
-                          <button
-                            key={style.id}
-                            onClick={() => setSelectedDupattaStyle(selectedDupattaStyle === style.url ? null : style.url)}
-                            className={`relative group rounded-xl overflow-hidden border-2 transition-all min-h-[140px] ${selectedDupattaStyle === style.url ? 'border-accent ring-4 ring-accent/20' : 'border-[#e5e0d8] hover:border-accent/50'}`}
-                          >
-                            <div className="w-full h-full bg-[#faf7f2]">
-                              <img src={style.url} alt={style.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                            </div>
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-2.5">
-                              <span className="text-white text-[11px] md:text-[11px] font-bold uppercase tracking-wider text-left drop-shadow-md">{style.name}</span>
-                            </div>
-                            {selectedDupattaStyle === style.url && (
-                              <div className="absolute top-2 right-2 bg-accent text-white p-1 rounded-full shadow-lg">
-                                <Check className="w-3 h-3" />
-                              </div>
-                            )}
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {uploadError && (
-              <p role="alert" className="text-[11px] text-red-700 font-sans -mt-2">{uploadError}</p>
-            )}
-
-            {/* Try Sample Materials Button */}
-            <div className="mt-3 flex justify-center">
-              <button
-                onClick={() => setShowSampleModal(true)}
-                className="text-[11px] border border-[#dcd6cc] bg-[#fdfcf9] hover:bg-[#ede8df] hover:border-accent text-[#5c544d] px-6 py-2 transition-colors flex items-center gap-2 uppercase tracking-[1.5px] font-bold shadow-sm"
-              >
-                <Image className="w-3.5 h-3.5" /> Sample Materials
+  const renderSlot = (slot) => {
+    const slotData = garmentUploads[slot.id];
+    return (
+      <div key={slot.id} className="flex flex-col gap-1.5">
+        <div
+          onDrop={(e) => handleGarmentDrop(slot.id, e)}
+          onDragOver={handleDragOver}
+          className={`relative aspect-[4/5] rounded-lg overflow-hidden ${slotData ? 'bg-soft' : 'border border-dashed border-[#cdbfae] bg-paper hover:border-ink'} transition-colors`}
+        >
+          <input id={`file-${slot.id}`} type="file" accept="image/*" onChange={(e) => handleGarmentSlotChange(slot.id, e)} className="hidden" />
+          <input id={`camera-${slot.id}`} type="file" accept="image/*" capture="environment" onChange={(e) => handleGarmentSlotChange(slot.id, e)} className="hidden" />
+          {slotData ? (
+            <>
+              <img src={slotData.url} alt={slot.label} className="w-full h-full object-cover" />
+              <button type="button" onClick={(e) => handleRemoveGarmentSlot(slot.id, e)} aria-label={`Remove ${slot.label}`}
+                className="absolute top-1.5 right-1.5 size-7 grid place-items-center rounded-full bg-white/95 text-ink shadow-sm hover:bg-white">
+                <X className="w-3.5 h-3.5" />
               </button>
+            </>
+          ) : (
+            <label htmlFor={`file-${slot.id}`} className="absolute inset-0 flex flex-col items-center justify-center gap-1 cursor-pointer text-muted">
+              <Upload className="w-4 h-4" />
+              <span className="text-[12px]">Upload</span>
+            </label>
+          )}
+        </div>
+        <div className="flex items-center justify-between text-[12px]">
+          <span className="text-ink">{slot.label}{!slot.required && <span className="text-muted"> · optional</span>}</span>
+          {!slotData && isTouch && (
+            <label htmlFor={`camera-${slot.id}`} className="text-accent font-medium cursor-pointer flex items-center gap-1"><Camera className="w-3.5 h-3.5" />Camera</label>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="h-[100dvh] flex flex-col bg-paper font-sans text-ink antialiased">
+      <AppBar
+        homeTo="/"
+        links={isGuestMode ? [{ to: '/workspace', label: 'Studio' }] : [{ to: '/workspace', label: 'Studio' }, { to: '/gallery', label: 'Gallery' }]}
+        right={<>
+          {isGuestMode && <span className="hidden sm:inline text-[13px] text-muted">Guest</span>}
+          <BarButton onClick={handleLogout}>{isGuestMode ? 'Exit guest mode' : 'Sign out'}</BarButton>
+        </>}
+      />
+
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
+        {/* Settings */}
+        <aside className="md:w-[380px] shrink-0 bg-white md:border-r border-line md:overflow-y-auto">
+          <section className="px-5 py-4 border-b border-line">
+            <h3 className="text-[13px] font-semibold mb-2.5">Outfit type</h3>
+            <div className="grid grid-cols-5 rounded-lg border border-line overflow-hidden">
+              {['SAREE', 'LEHANGA', 'ANARKALI', 'KURTHI', 'SHARARA'].map((key, i) => (
+                <button key={key} type="button" onClick={() => handleCategorySelect(key)}
+                  className={`py-2 text-[12.5px] transition-colors ${i ? 'border-l border-line' : ''} ${category === key ? 'bg-ink text-white' : 'text-muted hover:text-ink hover:bg-paper'}`}>
+                  {categoryLabel(key)}
+                </button>
+              ))}
             </div>
-          </div>
+          </section>
 
-          {/* Step 3: SELECT MODEL */}
-          <div className="space-y-5">
-            <div className="flex items-center gap-2">
-              <div className="bg-[#1a1410] text-[#faf7f2] size-4 flex items-center justify-center text-[11px] font-bold">3</div>
-              <h3 className="text-[11px] tracking-[1px] uppercase font-bold text-[#1A1410]">SELECT MODEL</h3>
+          <section className="px-5 py-4 border-b border-line">
+            <div className="flex items-baseline justify-between mb-2.5">
+              <h3 className="text-[13px] font-semibold">Garment photos</h3>
+              <button type="button" onClick={() => setShowSampleModal(true)} className="text-[12.5px] text-accent font-medium hover:underline underline-offset-2">Use sample photos</button>
             </div>
-
-            <div className="grid grid-cols-4 gap-3 w-full">
-              {(defaultModels.length > 0 ? defaultModels : [
-                { name: "Classic Studio", img: imgModelClassicStudio },
-                { name: "Heritage Court", img: imgModelHeritageCourt }
-              ]).map((model) => {
-                const isSelected = selectedModel === model.name;
-                return (
-                  <button
-                    key={model.name}
-                    onClick={() => {
-                      setSelectedModel(model.name);
-                      setResultImageUrl(null);
-                      setTryonState('initial');
-                    }}
-                    className={`w-full border p-0.5 relative flex flex-col transition-all duration-300 ${isSelected ? 'border-accent' : 'border-[rgba(0,0,0,0)] opacity-75 hover:opacity-100'
-                      }`}
-                  >
-                    <div className="aspect-[3/4] w-full overflow-hidden relative">
-                      <img src={model.img} alt={model.name} className="w-full h-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />
-                      <div className="absolute bottom-0 left-0 right-0 bg-[rgba(26,20,16,0.8)] p-1.5 flex items-center justify-between">
-                        <span className="text-[11px] font-semibold text-[#faf7f2] whitespace-nowrap">{model.name}</span>
-                        {isSelected && <Check className="size-[8px] text-[#faf7f2] shrink-0" strokeWidth={4} aria-label="selected" />}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+            <div className={`grid gap-2.5 ${activeSlots.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+              {activeSlots.map(renderSlot)}
             </div>
-          </div>
+            <p className="text-[12px] text-muted mt-2.5 leading-relaxed">
+              {category === 'SAREE'
+                ? 'A flat-lay or mannequin photo of the saree. Without a blouse photo, the blouse in the saree photo is used.'
+                : `Flat-lay or mannequin photos of the stitched ${categoryLabel(category).toLowerCase()}, one part in each box.`}
+            </p>
+            {uploadError && <p role="alert" className="text-[12.5px] text-accent-dark mt-2">{uploadError}</p>}
+          </section>
 
-          {/* Primary Action Button: GENERATE TRY-ON */}
-          <button
-            onClick={startGeneration}
-            disabled={tryonState === 'generating' || !isGarmentUploadValid() || !selectedModel}
-            className={`w-full py-4 mt-8 text-[12px] font-bold tracking-[3px] uppercase flex items-center justify-center gap-2 transition-all shrink-0 ${tryonState !== 'generating' && isGarmentUploadValid() && selectedModel ? 'bg-[#1A1410] hover:bg-black text-[#FAF7F2] cursor-pointer shadow-md active:scale-[0.99]' : 'bg-[rgba(26,20,16,0.2)] text-muted cursor-not-allowed'}`}
-          >
-            <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span>GENERATE TRY-ON</span>
-          </button>
-
-        </aside>
-
-        {/* Right Side Result Canvas Column */}
-        {/* On a phone the preview sat above every control and filled the first screen; until there is
-            a result it is a small picture, so the steps are what a person sees first. */}
-        <main ref={previewRef} className={`flex-1 bg-[#FFFFFF] relative overflow-hidden flex flex-col items-center justify-center p-4 md:p-8 md:min-h-0 shrink-0 md:shrink ${tryonState === 'initial' ? 'min-h-0' : 'min-h-[600px]'}`}>
-
-          <div className="absolute inset-0 opacity-10 pointer-events-none">
-            <div className="absolute border-[rgba(26,20,16,0.2)] border-r border-t right-[-192px] size-[384px] top-[-192px]" />
-            <div className="absolute border-[rgba(26,20,16,0.2)] border-b border-l bottom-[-128px] left-[-128px] size-[256px]" />
-          </div>
-
-          <div className={`aspect-[3/4] bg-[#FAF7F2] w-full ${tryonState === 'initial' ? 'max-w-[160px] md:max-w-[500px]' : 'max-w-[500px]'} shadow-2xl border border-[rgba(26,20,16,0.05)] relative overflow-hidden flex items-center justify-center animate-fade-in z-10`}>
-
-            {/* STATE A: Initial Model Preview */}
-            {tryonState === 'initial' && (
-              <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-[#faf7f2] animate-fade-in">
-                <img
-                  src={
-                    workspaceMode === 'with_garment'
-                      ? (defaultModels.find(m => m.name === selectedModel)?.img || imgSilhouetteIcon)
-                      : (selectedCatalogDress?.img || imgSilhouetteIcon)
-                  }
-                  alt="Base model preview"
-                  className="w-full h-full object-cover transition-all duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent flex flex-col items-center justify-end pb-4 md:pb-12 pointer-events-none">
-                  <h4 className="font-serif text-[12px] md:text-[18px] tracking-[2px] uppercase text-white drop-shadow-lg font-bold mb-0 md:mb-2">
-                    SELECTED MODEL
-                  </h4>
-                </div>
+          {category === 'LEHANGA' && (
+            <section className="px-5 py-4 border-b border-line">
+              <h3 className="text-[13px] font-semibold mb-2.5">Dupatta style</h3>
+              <div className="rounded-lg border border-line overflow-hidden" role="radiogroup" aria-label="Dupatta style">
+                {DUPATTA_OPTIONS.map((opt, i) => {
+                  const on = selectedDupattaStyle === opt.url;
+                  return (
+                    <button key={opt.name} type="button" role="radio" aria-checked={on} onClick={() => setSelectedDupattaStyle(opt.url)}
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors ${i ? 'border-t border-line' : ''} ${on ? 'bg-paper' : 'hover:bg-paper'}`}>
+                      <span className={`size-4 shrink-0 rounded-full ${on ? 'border-[5px] border-ink' : 'border-[1.5px] border-[#b9ab99]'}`} />
+                      <span className="flex-1">
+                        <span className="block text-[13px] font-medium">{opt.name}</span>
+                        <span className="block text-[12px] text-muted">{opt.note}</span>
+                      </span>
+                      {opt.url && <img src={opt.url} alt="" className="w-9 h-12 object-cover rounded" />}
+                    </button>
+                  );
+                })}
               </div>
-            )}
-
-            {/* STATE B: Generating Loading Animation */}
-            {tryonState === 'generating' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center p-8 bg-white/95 animate-fade-in text-center">
-                <div className="flex-1 flex items-center justify-center w-full min-h-[300px]">
-                  <dotlottie-wc 
-                    src="https://lottie.host/039ef93c-976a-4c61-a46d-63966c76e96e/9HZrOdg0ww.lottie" 
-                    style={{width: '380px', height: '380px', maxWidth: '100%'}} 
-                    autoplay="true" 
-                    loop="true"
-                  ></dotlottie-wc>
-                </div>
-
-                {/* Features Banner */}
-                <div className="hidden md:flex mt-auto mb-4 border border-[#e5e0d8] rounded-2xl items-stretch divide-x divide-[#e5e0d8] bg-white w-full max-w-[560px] shadow-sm overflow-hidden shrink-0 font-sans tracking-normal">
-                  <div className="flex-1 flex flex-col items-center justify-start text-center p-4 py-5">
-                    <div className="w-8 h-8 rounded-full bg-[#faf7f2] flex items-center justify-center mb-3">
-                      <Sparkles className="w-4 h-4 text-accent" />
-                    </div>
-                    <h6 className="text-[11px] font-bold text-[#1A1410] mb-1.5 leading-none tracking-wide">Realistic Try-On</h6>
-                    <p className="text-[11px] text-[#5c544d] leading-[1.5] max-w-[90px] font-medium">Advanced AI for realistic results</p>
-                  </div>
-                  <div className="flex-1 flex flex-col items-center justify-start text-center p-4 py-5">
-                    <div className="w-8 h-8 rounded-full bg-[#faf7f2] flex items-center justify-center mb-3">
-                      <ShieldCheck className="w-4 h-4 text-accent" />
-                    </div>
-                    <h6 className="text-[11px] font-bold text-[#1A1410] mb-1.5 leading-none tracking-wide">Secure & Private</h6>
-                    <p className="text-[11px] text-[#5c544d] leading-[1.5] max-w-[90px] font-medium">Your images are safe and never shared</p>
-                  </div>
-                  <div className="flex-1 flex flex-col items-center justify-start text-center p-4 py-5">
-                    <div className="w-8 h-8 rounded-full bg-[#faf7f2] flex items-center justify-center mb-3">
-                      <Image className="w-4 h-4 text-accent" />
-                    </div>
-                    <h6 className="text-[11px] font-bold text-[#1A1410] mb-1.5 leading-none tracking-wide">High Quality</h6>
-                    <p className="text-[11px] text-[#5c544d] leading-[1.5] max-w-[90px] font-medium">HD results with perfect fit</p>
-                  </div>
-                  <div className="flex-1 flex flex-col items-center justify-start text-center p-4 py-5">
-                    <div className="w-8 h-8 rounded-full bg-[#faf7f2] flex items-center justify-center mb-3">
-                      <Timer className="w-4 h-4 text-accent" />
-                    </div>
-                    <h6 className="text-[11px] font-bold text-[#1A1410] mb-1.5 leading-none tracking-wide">Easy & Fast</h6>
-                    <p className="text-[11px] text-[#5c544d] leading-[1.5] max-w-[90px] font-medium">Usually ready in under a minute</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* STATE C: Generated Result */}
-            {tryonState === 'generated' && (
-              <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-white overflow-hidden">
-
-                <motion.img
-                  initial={{ scale: 1.05, filter: 'blur(10px)', opacity: 0 }}
-                  animate={{ scale: 1, filter: 'blur(0px)', opacity: 1 }}
-                  transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                  src={
-                    resultImageUrl ||
-                    (workspaceMode === 'with_garment'
-                      ? (defaultModels.find(m => m.name === selectedModel)?.img || DRAPED_RESULT_MAP["SAREE"]["Classic Studio"])
-                      : (selectedCatalogDress?.draped || DRAPED_RESULT_MAP["SAREE"]["Classic Studio"]))
-                  }
-                  alt="Try-on output preview"
-                  className="w-full h-full object-cover"
-                />
-
-                {/* Metadata label bottom-left */}
-                <div className="absolute bottom-4 left-4 backdrop-blur-[6px] bg-white/85 border border-[rgba(26,20,16,0.08)] px-3 py-1.5 shadow-sm">
-                  <span className="text-[11px] font-bold text-[#1A1410]">
-                    {workspaceMode === 'with_garment'
-                      ? `${selectedModel} — ${selectedBackdrop.name}`
-                      : `${selectedCatalogDress?.name} — Personal Portrait — ${selectedBackdrop.name}`
-                    }
-                  </span>
-                </div>
-
-              </div>
-            )}
-          </div>
-
-          {/* Under-bar Customization Controls */}
-
-
-          {restoredNote && tryonState === 'generated' && (
-            <p className="mt-4 w-full max-w-[500px] text-[13px] text-[#1A1410] border-l-2 border-accent pl-3">{restoredNote}</p>
+            </section>
           )}
 
-          {/* Action buttons */}
-          <div
-            className={`mt-4 grid gap-4 w-full max-w-[500px] transition-all duration-500 grid-cols-2 ${tryonState === 'generated' ? 'opacity-100' : 'opacity-0 h-0 overflow-hidden mt-0 invisible'
-              }`}
-          >
-            <button
-              onClick={() => {
-                startGeneration();
-              }}
-              className="border border-[#1a1410] hover:bg-[#1a1410]/5 py-3.5 text-[11px] font-bold tracking-[1.5px] uppercase text-[#1A1410] transition-colors flex items-center justify-center gap-1.5"
-            >
-              <RefreshCw className="w-3 h-3" />
-              <span>REGENERATE</span>
-            </button>
+          <section className="px-5 py-4 md:pb-6">
+            <h3 className="text-[13px] font-semibold mb-2.5">Model</h3>
+            <div className="grid grid-cols-4 gap-2">
+              {models.map((model) => {
+                const on = selectedModel === model.name;
+                return (
+                  <button key={model.name} type="button" onClick={() => { setSelectedModel(model.name); setResultImageUrl(null); setTryonState('initial'); }}
+                    className="text-left" aria-pressed={on}>
+                    <img src={model.img} alt={model.name} onError={(e) => { e.target.style.visibility = 'hidden'; }}
+                      className={`w-full aspect-[3/4] object-cover rounded-md ring-2 transition-all ${on ? 'ring-ink' : 'ring-transparent opacity-80 hover:opacity-100'}`} />
+                    <span className={`block mt-1 text-[11.5px] leading-tight truncate ${on ? 'text-ink' : 'text-muted'}`}>{model.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </aside>
 
-            <button
-              onClick={async () => {
-                if (isGuestMode) {
-                  setShowGuestSaveModal(true);
-                  return;
-                }
-                if (!currentGenerationId) {
-                  return;
-                }
-                setIsSaving(true);
-                try {
-                  const res = await fetch(`${API_URL}/api/tryon/save-to-library`, {
-                    method: 'POST',
-                    headers: getHeaders(),
-                    body: JSON.stringify({ generationId: currentGenerationId })
-                  });
-                  if (!res.ok) throw new Error('Failed to save');
-                  setCurrentGenerationId(null);
-                  setIsSaved(true);
-                } catch (err) {
-                  console.error(err);
-                  alert('Error saving to library');
-                } finally {
-                  setIsSaving(false);
-                }
-              }}
-              disabled={isSaving || isSaved || !currentGenerationId || !resultImageUrl || resultImageUrl === FALLBACK_SAREE_ICON}
-              className="bg-[#1a1410] hover:bg-black text-[#faf7f2] py-3.5 text-[11px] font-bold tracking-[1.5px] uppercase transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSaving ? <RefreshCw className="w-3 h-3 animate-spin" /> : isSaved ? <Check className="w-3 h-3" /> : <Check className="w-3 h-3" />}
-              <span>{isSaving ? 'SAVING...' : isSaved ? 'SAVED TO LIBRARY' : 'SAVE TO LIBRARY'}</span>
-            </button>
+        {/* Picture */}
+        <main ref={previewRef} className="flex-1 min-w-0 min-h-[520px] md:min-h-0 flex flex-col">
+          <div className="flex-1 min-h-0 flex items-center justify-center p-4 md:p-6">
+            <div className="relative h-full max-h-[78vh] md:max-h-none aspect-[3/4] max-w-full rounded-lg overflow-hidden bg-[#ece4d8]">
+              {stageImage && (
+                <motion.img key={stageImage} src={stageImage} alt={tryonState === 'generated' ? 'Try-on result' : 'Selected model'}
+                  initial={{ opacity: 0 }} animate={{ opacity: tryonState === 'generating' ? 0.35 : 1 }} transition={{ duration: 0.4 }}
+                  className="w-full h-full object-cover" />
+              )}
+              {tryonState === 'generating' && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/40">
+                  <dotlottie-wc src="https://lottie.host/039ef93c-976a-4c61-a46d-63966c76e96e/9HZrOdg0ww.lottie" style={{ width: '180px', height: '180px' }} autoplay="true" loop="true"></dotlottie-wc>
+                  <div className="w-48 h-1 rounded-full bg-white/70 overflow-hidden"><div className="h-full bg-ink transition-all duration-500" style={{ width: `${Math.max(4, progress)}%` }} /></div>
+                  <span className="text-[13px] text-ink font-medium">Fitting the outfit, about 30 seconds</span>
+                </div>
+              )}
+              {tryonState !== 'generating' && (
+                <span className="absolute left-3 bottom-3 rounded bg-white/90 px-2 py-1 text-[12px] text-ink">
+                  {tryonState === 'generated' ? `${categoryLabel(category)} on ${selectedModel}` : selectedModel ? selectedModel : 'Choose a model'}
+                </span>
+              )}
+            </div>
           </div>
 
+          <div className="sticky bottom-0 shrink-0 bg-white border-t border-line px-4 md:px-6 py-3">
+            {restoredNote && tryonState === 'generated' && <p className="text-[13px] text-ink mb-2">{restoredNote}</p>}
+            {(genError || saveError) && <p role="alert" className="text-[13px] text-accent-dark mb-2">{genError || saveError}</p>}
+            <div className="flex flex-wrap items-center gap-2.5">
+              {tryonState === 'generated' ? (
+                <>
+                  <button type="button" onClick={handleSave}
+                    disabled={isSaving || isSaved || !currentGenerationId || !resultImageUrl || resultImageUrl === FALLBACK_SAREE_ICON}
+                    className="h-11 px-5 rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:opacity-60 disabled:cursor-default flex items-center gap-2">
+                    {isSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                    {isSaving ? 'Saving' : isSaved ? 'Saved to gallery' : 'Save to gallery'}
+                  </button>
+                  <button type="button" onClick={startGeneration} disabled={!canGenerate}
+                    className="h-11 px-5 rounded-lg border border-ink text-[14px] font-medium hover:bg-paper disabled:opacity-50">Generate again</button>
+                  {isSaved && !isGuestMode && (
+                    <button type="button" onClick={() => navigate('/gallery')} className="h-11 px-3 text-[14px] font-medium text-accent hover:underline underline-offset-2">Open gallery</button>
+                  )}
+                </>
+              ) : (
+                <button type="button" onClick={startGeneration} disabled={!canGenerate}
+                  className="h-11 px-6 w-full sm:w-auto rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:bg-[#d9cfc2] disabled:cursor-default">
+                  {tryonState === 'generating' ? 'Generating' : 'Generate try-on'}
+                </button>
+              )}
+              <span className="text-[12.5px] text-muted sm:ml-auto">
+                {tryonState === 'generated' ? '2K picture' : tryonState === 'generating' ? 'You can keep this page open while it works.' : missingHint || 'Ready when you are.'}
+              </span>
+            </div>
+          </div>
         </main>
       </div>
 
-      <VendorLimitModal
-        isOpen={showLimitModal}
-        onClose={() => setShowLimitModal(false)}
-        userType={isGuestMode ? 'guest' : 'vendor'}
-      />
+      <VendorLimitModal isOpen={showLimitModal} onClose={() => setShowLimitModal(false)} userType={isGuestMode ? 'guest' : 'vendor'} />
+      <VendorUpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} />
 
-      <VendorUpgradeModal
-        isOpen={showUpgradeModal}
-        onClose={() => setShowUpgradeModal(false)}
-      />
-
-      {/* Guest Save Modal */}
-      {showGuestSaveModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
-          <div className="bg-[#FAF7F2] border border-[#1a1410] max-w-md w-full p-8 relative shadow-2xl text-center rounded-2xl">
-            <button
-              onClick={() => setShowGuestSaveModal(false)}
-              className="absolute top-4 right-4 text-[#1A1410] hover:text-accent transition-colors"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-            </button>
-            <h2 className="font-serif text-3xl text-[#1A1410] mb-3 mt-4">
-              Save to Library
-            </h2>
-            <p className="text-[12px] text-[#5c544d] font-sans leading-relaxed mb-6">
-              To save your custom drapes to a personal library, please create a free Merchant Account.
-              <br /><br />
-              Alternatively, you can visit the Demo Gallery to try on existing collection pieces!
-            </p>
-            <div className="flex flex-col gap-3">
-              <button
-                onClick={() => {
-                  // Guest mode is left alone: the login page ends it once a login succeeds.
-                  // Clearing it here locked a guest out of the workspace if they backed out.
-                  // isLogin:false opens the sign-up form -- the button says Create Account,
-                  // and it used to land on the login form.
-                  keepGuestLook({ generationId: currentGenerationId, resultImageUrl, category });
-                  navigate('/login', { state: { isLogin: false, returnTo: '/workspace' } });
-                }}
-                className="w-full bg-[#1a1410] hover:bg-accent text-white py-3.5 text-[11px] font-bold tracking-[2px] uppercase transition-colors"
-              >
-                Create Account
-              </button>
-              <button
-                onClick={() => navigate('/shop/demo')}
-                className="w-full bg-transparent border border-[#1a1410] hover:bg-[rgba(26,20,16,0.05)] text-[#1A1410] py-3.5 text-[11px] font-bold tracking-[2px] uppercase transition-colors"
-              >
-                View Demo Gallery
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
+      <Dialog
+        open={showGuestSaveModal}
+        onClose={() => setShowGuestSaveModal(false)}
+        title="Keep this look"
+        footer={<>
+          <button type="button" onClick={() => navigate('/shop/demo')} className="h-11 px-4 rounded-lg border border-line text-ink text-[14px] font-medium hover:bg-paper">Browse demo looks</button>
+          <button type="button" onClick={() => {
+            // Kept in the browser through sign-up, then saved to the new gallery (pendingLook).
+            keepGuestLook({ generationId: currentGenerationId, resultImageUrl, category });
+            navigate('/login', { state: { isLogin: false, returnTo: '/workspace' } });
+          }} className="h-11 px-4 rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark">Create free account</button>
+        </>}
+      >
+        Create a free merchant account and this look is saved to your gallery straight away, with a link you can send to customers.
+      </Dialog>
       {/* Sample Materials Modal */}
       <SampleWorkspaceModal
         isOpen={showSampleModal}

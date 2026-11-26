@@ -16,7 +16,14 @@
   --color-accent: #c2410c;
   --color-accent-dark: #9a3412;
   --color-muted: #6b6158;
+  --color-ink: #1a1410;
+  --color-paper: #faf7f2;
+  --color-line: #e6ddd1;
+  --color-soft: #f3ede4;
 }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 :root {
   font-family: var(--font-sans);
