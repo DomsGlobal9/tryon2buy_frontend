@@ -14,6 +14,7 @@ import SampleWorkspaceModal from '../../components/SampleWorkspaceModal';
 import { motion } from 'framer-motion';
 import { getVendorToken, clearVendorSession, isGuestMode as readGuestMode, clearGuestMode, getGuestDeviceId } from '../../utils/auth';
 import { categoryLabel } from '../../utils/categories';
+import { keepGuestLook, takeGuestLook } from '../../utils/pendingLook';
 
 /**
  * Every asset here used to point at http://localhost:3845 -- the local asset server of the
@@ -257,6 +258,30 @@ export default function TryonWorkspace({ onExit }) {
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showSampleModal, setShowSampleModal] = useState(false);
+  const [restoredNote, setRestoredNote] = useState(null);
+
+  // A look made as a guest, kept while they created an account: show it and save it to the new
+  // library, instead of the empty workspace they used to come back to.
+  useEffect(() => {
+    if (isGuestMode || !getVendorToken()) return;
+    const look = takeGuestLook();
+    if (!look) return;
+    setResultImageUrl(look.resultImageUrl);
+    if (look.category) setCategory(look.category);
+    setTryonState('generated');
+    fetch(`${API_URL}/api/tryon/save-to-library`, { method: 'POST', headers: getHeaders(), body: JSON.stringify({ generationId: look.generationId }) })
+      .then((res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        setIsSaved(true);
+        setRestoredNote('The look you made as a guest is saved to your library.');
+      })
+      .catch(() => {
+        setCurrentGenerationId(look.generationId);
+        setRestoredNote('Here is the look you made as a guest. Press Save to library to keep it.');
+      });
+    // Runs once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Customization states
   const [selectedBlouse, setSelectedBlouse] = useState(BLOUSE_COLORS[0]);
@@ -968,6 +993,10 @@ export default function TryonWorkspace({ onExit }) {
           {/* Under-bar Customization Controls */}
 
 
+          {restoredNote && tryonState === 'generated' && (
+            <p className="mt-4 w-full max-w-[500px] text-[13px] text-[#1A1410] border-l-2 border-accent pl-3">{restoredNote}</p>
+          )}
+
           {/* Action buttons */}
           <div
             className={`mt-4 grid gap-4 w-full max-w-[500px] transition-all duration-500 grid-cols-2 ${tryonState === 'generated' ? 'opacity-100' : 'opacity-0 h-0 overflow-hidden mt-0 invisible'
@@ -1056,6 +1085,7 @@ export default function TryonWorkspace({ onExit }) {
                   // Clearing it here locked a guest out of the workspace if they backed out.
                   // isLogin:false opens the sign-up form -- the button says Create Account,
                   // and it used to land on the login form.
+                  keepGuestLook({ generationId: currentGenerationId, resultImageUrl, category });
                   navigate('/login', { state: { isLogin: false, returnTo: '/workspace' } });
                 }}
                 className="w-full bg-[#1a1410] hover:bg-accent text-white py-3.5 text-[11px] font-bold tracking-[2px] uppercase transition-colors"
