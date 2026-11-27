@@ -49,7 +49,7 @@ const BUSY_HINT = 'Wait for the current try-on to finish, then pick another.';
  *                                  colleague picked a different one on another device is the
  *                                  thing this arrangement exists to prevent.
  */
-export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentPhotoId = null, busy = false }) {
+export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentPhotoId = null, busy = false, inline = false }) {
   // Created once. A new dock object on every render would restart polling continuously.
   const [activeDock] = useState(() => dock || createPhotoDock({ shared: false }));
   const EXPIRY_MS = activeDock.expiryMs;
@@ -289,6 +289,76 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
     const hrs = Math.round(mins / 60);
     return hrs < 24 ? `${hrs}h ago` : `${Math.round(hrs / 24)}d ago`;
   };
+
+  const confirmDialog = (
+    <ConfirmDialog
+      open={!!confirmState}
+      title={confirmState?.title}
+      lines={confirmState?.lines}
+      confirmLabel={confirmState?.confirmLabel}
+      cancelLabel={confirmState?.cancelLabel}
+      onConfirm={() => settleConfirm(true)}
+      onCancel={() => settleConfirm(false)}
+    />
+  );
+
+  /**
+   * The dock as a visible column (the in-store fitting screen on a laptop). The same lists and
+   * the same handlers as the pop-up below; only the drawing differs, so the shared-dock rules
+   * (in-use questions, busy lock, polling) are unchanged.
+   */
+  if (inline) {
+    const rowBtn = 'h-8 px-2.5 rounded-md text-[12.5px] font-medium disabled:opacity-40';
+    return (
+      <div className="flex flex-col">
+        {confirmDialog}
+        <section className="px-5 py-4 border-b border-line">
+          <h3 className="text-[13px] font-semibold">Other customer photos</h3>
+          <p className="text-[12px] text-muted mt-1 mb-3">Shared with every device on this account, kept 20 minutes after last use.</p>
+          {inactiveHistory.length === 0 ? (
+            <p className="text-[12.5px] text-muted">No other photos right now.</p>
+          ) : (
+            <ul className="rounded-lg border border-line divide-y divide-line">
+              {inactiveHistory.map((img, i) => {
+                const mins = Math.ceil(Math.max(0, EXPIRY_MS - (now - img.lastUsedAt)) / 60000);
+                return (
+                  <li key={img.id} className="flex items-center gap-3 px-3 py-2">
+                    <div className="w-9 h-12 rounded overflow-hidden bg-soft shrink-0"><ThumbWithFallback src={img.previewUrl} alt="" label="" /></div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] font-medium">Photo {i + 1}</p>
+                      <p className="text-[12px] text-muted">{(img.results || []).length} try-ons · {mins} min left</p>
+                    </div>
+                    <button type="button" onClick={() => handlePromote(img.id)} disabled={busy} title={busy ? BUSY_HINT : undefined} className={`${rowBtn} bg-ink text-white`}>Use</button>
+                    <button type="button" onClick={() => handleDelete(img.id)} disabled={busy} aria-label="Delete this photo" className={`${rowBtn} text-muted hover:bg-soft`}><Trash2 className="w-3.5 h-3.5" /></button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+        <section className="px-5 py-4">
+          <h3 className="text-[13px] font-semibold mb-3">Outfits tried here</h3>
+          {garments.length === 0 ? (
+            <p className="text-[12.5px] text-muted">An outfit shows up here once someone tries it on.</p>
+          ) : (
+            <ul className="rounded-lg border border-line divide-y divide-line">
+              {garments.map((g) => (
+                <li key={g.id} className="flex items-center gap-3 px-3 py-2">
+                  <div className="w-9 h-12 rounded overflow-hidden bg-soft shrink-0"><ThumbWithFallback src={g.imageUrl} alt="" label="" icon={Shirt} /></div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13px] font-medium truncate">{g.title}</p>
+                    <p className="text-[12px] text-muted">{g.tryOnCount} {g.tryOnCount === 1 ? 'try-on' : 'try-ons'} · {sinceLabel(g.lastTriedAt)}</p>
+                  </div>
+                  <button type="button" onClick={() => handlePickGarment(g)} disabled={busy} title={busy ? BUSY_HINT : undefined} className={`${rowBtn} border border-line hover:bg-paper`}>Open</button>
+                  <button type="button" onClick={() => handleDeleteGarment(g)} disabled={busy} aria-label={`Clear ${g.title}`} className={`${rowBtn} text-muted hover:bg-soft`}><Trash2 className="w-3.5 h-3.5" /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    );
+  }
 
   return (
     <>

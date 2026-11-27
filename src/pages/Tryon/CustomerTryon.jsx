@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { API_URL } from '../../config';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Sparkles, Check, ChevronLeft, RefreshCw, LogOut, Upload, Lightbulb, CloudUpload, FolderOpen, Heart, Lock, ShieldCheck, Shield, Camera, X } from 'lucide-react';
+import { ChevronLeft, Upload, Lock, Camera, X } from 'lucide-react';
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import VendorLimitModal from '../../components/VendorLimitModal';
 import { saveToHistory, getActiveImage, deactivateActiveImage, clearAllHistory, subscribeToImageEvents, EVENTS, saveTryonResult, getTryonResultsBySelfie, deleteTryonResult, updateTryonResult, pingSelfieActivity } from '../../utils/imageStore';
@@ -15,6 +15,7 @@ import { uploadSelfie } from '../../utils/imageUpload';
 import { categoryLabel } from '../../utils/categories';
 import { getVendorToken, clearVendorSession, isGuestMode, getGuestDeviceId, authProblem } from '../../utils/auth';
 import { PageSkeleton } from '../../components/Skeleton';
+import { useIsTouchDevice } from '../../utils/device';
 
 // How long to hold the synchronous request open before falling back to polling. Generous
 // enough for a normal generation to answer directly, short enough that we stop waiting on a
@@ -65,6 +66,7 @@ const SHOWCASE_NECKS = [
 export default function CustomerTryon() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const isTouch = useIsTouchDevice();
   const location = useLocation();
   /**
    * True only when a vendor opened this page from their own gallery's preview button.
@@ -108,7 +110,8 @@ export default function CustomerTryon() {
 
   const [showcaseBlouse, setShowcaseBlouse] = useState('elbow-sleeve');
   const [showcaseNeck, setShowcaseNeck] = useState('round-neck');
-  const [activeTab, setActiveTab] = useState('sleeve');
+  const [activeTab, setActiveTab] = useState('background');
+  const [actionError, setActionError] = useState('');
   const [isModifying, setIsModifying] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -341,6 +344,7 @@ export default function CustomerTryon() {
     if (!bgOption) return;
 
     setIsChangingBackground(true);
+    setActionError('');
 
     try {
       const res = await fetch(`${API_URL}/api/tryon/change-background`, {
@@ -387,7 +391,7 @@ export default function CustomerTryon() {
     } catch (err) {
       // Real reason to the console only -- never to the person.
       console.error('[ChangeBackground]', err);
-      alert(userFacingMessage(err));
+      setActionError(userFacingMessage(err));
     } finally {
       setIsChangingBackground(false);
     }
@@ -400,6 +404,7 @@ export default function CustomerTryon() {
     if (!targetUrl) return;
 
     setIsModifying(true);
+    setActionError('');
     try {
       const response = await fetch(`${API_URL}/api/tryon/modify-outfit`, {
         method: 'POST',
@@ -444,7 +449,7 @@ export default function CustomerTryon() {
     } catch (err) {
       // Real reason to the console only -- never to the person.
       console.error('[ModifyOutfit]', err);
-      alert(userFacingMessage(err));
+      setActionError(userFacingMessage(err));
     } finally {
       setIsModifying(false);
     }
@@ -453,6 +458,7 @@ export default function CustomerTryon() {
   const startGeneration = async () => {
     if (!selectedImage || !sourceGeneration) return;
 
+    setActionError('');
     setTryonState('generating');
     setProgress(0);
 
@@ -595,7 +601,7 @@ export default function CustomerTryon() {
       console.error(err);
       if (intervalRef.current) clearInterval(intervalRef.current);
       setTryonState('initial');
-      alert(userFacingMessage(err));
+      setActionError(userFacingMessage(err));
     }
   };
 
@@ -644,536 +650,212 @@ export default function CustomerTryon() {
     }
   };
 
-  return (
-    <div className="bg-[#faf7f2] min-h-screen flex flex-col font-sans text-[#1a1410] antialiased select-none">
+  const isSareeLook = !sourceGeneration?.category || sourceGeneration.category.toUpperCase() === 'SAREE';
+  const lookTitle = sourceGeneration.title || categoryLabel(sourceGeneration.category) || 'This look';
+  const busy = isChangingBackground || isModifying;
+  const editTabs = [
+    { id: 'background', label: 'Background' },
+    ...(isSareeLook ? [{ id: 'sleeve', label: 'Sleeves' }, { id: 'neck', label: 'Neck' }] : [])
+  ];
+  const tab = editTabs.some(t => t.id === activeTab) ? activeTab : 'background';
+  const stripItems = tab === 'background'
+    ? BACKGROUND_OPTIONS.map(b => ({ id: b.id, name: b.name, image: b.image, on: selectedBg === b.id, pick: () => setSelectedBg(b.id) }))
+    : (tab === 'sleeve' ? SHOWCASE_BLOUSES : SHOWCASE_NECKS).map(o => ({
+        id: o.id, name: o.name, image: o.image,
+        on: (tab === 'sleeve' ? showcaseBlouse : showcaseNeck) === o.id,
+        pick: () => (tab === 'sleeve' ? setShowcaseBlouse(o.id) : setShowcaseNeck(o.id))
+      }));
+  const goLogo = () => {
+    // A customer page: the logo leads back into the customer side (see git history for why).
+    if ((openedByVendor && authToken) || (!authToken && isGuestMode())) navigate('/workspace');
+    else if (sourceGeneration?.vendorId) navigate(`/shop/${sourceGeneration.vendorId}`);
+    else navigate('/');
+  };
 
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        @keyframes scan {
-          0% { top: 0%; }
-          50% { top: 100%; }
-          100% { top: 0%; }
-        }
-        .animate-scan {
-          animation: scan 2.5s linear infinite;
-        }
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(6px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fade-in {
-          animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-      `}} />
-
-      {/* Header */}
-      <header className="bg-[#faf7f2] border-b border-[rgba(26,20,16,0.1)] h-[60px] flex items-center justify-between px-4 md:px-[32px] shrink-0 relative">
-        {/* Back Button */}
-        <div className="flex-1 md:w-[200px] md:flex-none">
-          <button aria-label="Back"
-            onClick={handleBack}
-            className="inline-flex items-center gap-1.5 text-[11px] uppercase font-bold tracking-[1.5px] text-accent hover:text-[#1a1410] transition-colors"
-          >
-            <ChevronLeft className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span className="hidden md:inline">Back</span>
-          </button>
-        </div>
-
-        {/* Centered Branding */}
-        <div className="flex justify-center items-center gap-2 md:gap-3">
-          <div
-            onClick={() => {
-              /**
-               * This is a CUSTOMER page, so the logo leads back into the customer side.
-               *
-               * It went to /workspace whenever a vendor token was stored on the device --
-               * valid or not -- so on a shop's counter tablet one tap took a shopper into the
-               * owner's private workspace. Now only a vendor who opened this page from their
-               * own gallery goes back to the workspace; a guest goes back to the guest
-               * workspace they came from (it used to strand them on the shop page); anyone
-               * else goes to the shop.
-               */
-              if ((openedByVendor && authToken) || (!authToken && isGuestMode())) {
-                navigate('/workspace');
-              } else if (sourceGeneration?.vendorId) {
-                navigate(`/shop/${sourceGeneration.vendorId}`);
-              } else {
-                navigate('/');
-              }
-            }}
-            className="flex items-center cursor-pointer hover:opacity-80 transition-opacity"
-          >
-            <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy Logo" className="h-8 md:h-10 object-contain mr-2" />
-            <span className="hidden md:flex font-serif font-normal text-[#1a1410] text-[18px] md:text-[22px] tracking-tight items-center"><span className="opacity-40 px-2">|</span> PERSONAL FITTING</span>
+  const photoBox = (
+    <div
+      onDrop={handleDrop} onDragOver={handleDragOver} onDragEnter={handleDragEnter} onDragLeave={handleDragLeave}
+      className={`relative rounded-lg transition-colors ${selectedImage ? 'bg-paper' : `border border-dashed ${isDragging ? 'border-ink bg-white' : 'border-[#cdbfae] bg-paper'}`}`}
+    >
+      {selectedImage ? (
+        <div className="flex items-center gap-3 p-3">
+          <img ref={activeImageRef} src={selectedImage} alt="Your photo" className="w-14 h-[74px] object-cover rounded-md pointer-events-none" />
+          <div className="flex-1 min-w-0">
+            <p className="text-[13px] font-medium text-ink">Your photo is ready</p>
+            <p className="text-[12px] text-muted">Kept on this device for 20 minutes, for more try-ons.</p>
+          </div>
+          <div className="flex flex-col gap-1 shrink-0">
+            <button type="button" onClick={triggerFileBrowser} className="text-[12.5px] font-medium text-accent hover:underline underline-offset-2">Change</button>
+            <button type="button" onClick={clearImage} className="text-[12.5px] text-muted hover:text-ink">Remove</button>
           </div>
         </div>
-
-        {/* Right spacer */}
-        <div className="flex-1 md:w-[200px] md:flex-none flex justify-end">
+      ) : (
+        <div className="flex flex-col items-center justify-center gap-2.5 px-4 py-7 text-center">
+          <img src="https://res.cloudinary.com/doiezptnn/image/upload/v1782733465/79061311-f8ef-4542-88ea-4783015af68d_z2bhdi.png" alt="Example of a good photo" className="w-12 h-16 object-cover object-top rounded" />
+          <p className="text-[13px] text-ink">A full-length photo, standing straight</p>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={triggerFileBrowser} className="h-9 px-4 rounded-full border border-ink text-[13px] font-medium text-ink hover:bg-white flex items-center gap-1.5">
+              <Upload className="w-3.5 h-3.5" /> Upload
+            </button>
+            {isTouch && (
+              <button type="button" onClick={triggerCamera} className="h-9 px-4 rounded-full border border-line bg-white text-[13px] font-medium text-ink flex items-center gap-1.5">
+                <Camera className="w-3.5 h-3.5" /> Camera
+              </button>
+            )}
+          </div>
+          {!isTouch && <p className="text-[12px] text-muted">or drop a photo here</p>}
         </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="h-[100dvh] flex flex-col bg-paper font-sans text-ink antialiased">
+      <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileChange} className="hidden" />
+      <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+
+      <header className="h-14 shrink-0 bg-white border-b border-line flex items-center gap-3 px-3 md:px-6">
+        <button type="button" onClick={handleBack} aria-label="Back" className="size-9 grid place-items-center rounded-md text-muted hover:bg-soft hover:text-ink">
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+        <button type="button" onClick={goLogo} aria-label="TryOn2Buy">
+          <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="h-6 md:h-8 object-contain" />
+        </button>
+        <span className="flex-1" />
+        <span className="hidden sm:inline text-[13px] text-muted">Personal fitting</span>
       </header>
 
-      <div className="flex-1 flex flex-col xl:flex-row relative">
-
-        {/* Left Side: Instructions & Upload */}
-        <aside className="w-full xl:w-[400px] bg-[#faf7f2] border-r border-[rgba(26,20,16,0.1)] p-3 md:p-4 shrink-0 flex flex-col justify-start overflow-y-auto"
-          style={{ scrollbarWidth: 'thin' }}>
-
-          {/* Global Hidden Inputs for Camera and File Browser */}
-          {/* capture="environment" -- "camera" is not a value the HTML spec defines (only
-              "user" and "environment"), so browsers fell back to their own default. The photo
-              wanted here is full-length and taken by someone else, so the rear camera is the
-              right one to ask for, explicitly. */}
-          <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileChange} className="hidden" />
-          <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
-
-          <div className="flex flex-col animate-fade-in w-full">
-            <h2 className={`font-serif text-[24px] font-normal leading-tight text-[#1a1410] ${tryonState === 'generated' ? 'mb-4 mt-4' : 'mb-0 hidden'}`}>
-              Try On This Look
-            </h2>
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
+        {/* The look and the photo */}
+        <aside className="md:w-[380px] shrink-0 bg-white md:border-r border-line md:overflow-y-auto">
+          <div className="flex gap-4 p-4 md:p-5 border-b border-line">
+            <img src={drapedDressUrl} alt={lookTitle} className="w-20 md:w-24 aspect-[3/4] object-cover object-top rounded-lg bg-soft shrink-0" />
+            <div className="min-w-0 self-center">
+              <p className="text-[12px] text-muted">You are trying on</p>
+              <p className="font-serif text-[22px] leading-tight line-clamp-2">{lookTitle}</p>
+              {sourceGeneration.category && categoryLabel(sourceGeneration.category) !== lookTitle && <p className="text-[12.5px] text-muted mt-0.5">{categoryLabel(sourceGeneration.category)}</p>}
+            </div>
           </div>
-
-          {tryonState !== 'generated' && (
-            <div className="flex flex-col animate-fade-in w-full pt-4">
-
-              {/* What they came for, first: a shopper arriving from a shop link used to see only
-                  "Upload Your Photo", with the garment itself below the fold. */}
-              <div className="flex items-center gap-4 mb-5 p-3 bg-white border border-[rgba(26,20,16,0.08)]">
-                <img src={drapedDressUrl} alt="" className="w-16 h-[88px] object-cover object-top shrink-0 bg-[#ede8df]" />
-                <div className="min-w-0">
-                  <p className="text-[12px] text-muted">You're trying on</p>
-                  <p className="font-serif text-[20px] leading-tight text-[#1a1410] line-clamp-2">{sourceGeneration.title || categoryLabel(sourceGeneration.category) || 'This look'}</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 mb-4">
-                <img src="https://res.cloudinary.com/doiezptnn/image/upload/v1782733465/79061311-f8ef-4542-88ea-4783015af68d_z2bhdi.png" alt="Example: a full-length photo, standing straight" className="w-11 h-16 object-cover object-top shrink-0 border border-[rgba(26,20,16,0.08)]" />
-                <div>
-                  <h2 className="text-[17px] font-semibold text-[#1a1410] mb-0.5">Add your photo</h2>
-                  <p className="text-[13px] text-muted leading-snug">Full length, standing straight and facing the camera, like the example.</p>
-                </div>
-              </div>
-
-              {/* Upload Area */}
-              <div
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragEnter={handleDragEnter}
-                onDragLeave={handleDragLeave}
-                className={`border-2 border-dashed rounded-xl p-3 flex flex-col items-center justify-center text-center bg-white transition-all relative group mb-3 min-h-[160px] ${isDragging ? 'border-accent bg-[#fffaf0] scale-[1.02] shadow-md' : 'border-[#dcd6cc]'}`}
-              >
-
-                {selectedImage ? (
-                  <div className="w-full h-full flex flex-col items-center justify-center group">
-                    <div className="bg-[#fffaf0] w-full rounded-md p-2 flex items-center justify-center gap-1.5 mb-2 border border-[#fefcbf]">
-                      <Check className="w-3.5 h-3.5 text-accent" />
-                      <span className="text-[#4a5568] text-[11px] font-sans font-bold">Photo saved for all try-ons (Expires 20m)</span>
-                    </div>
-                    
-                    <div className="relative mb-3">
-                      <img ref={activeImageRef} src={selectedImage} alt="Your Portrait" className="h-[120px] w-auto object-contain rounded-md shadow-sm pointer-events-none" />
-                    </div>
-
-                    <div className="flex items-center gap-2 z-10 justify-center w-full max-w-[200px]">
-                      <button 
-                        onClick={triggerFileBrowser} 
-                        className="flex-1 border border-[rgba(26,20,16,0.2)] text-[#4a5568] bg-white px-3 py-1.5 flex items-center justify-center gap-1.5 font-bold text-[11px] uppercase tracking-wider font-sans hover:border-[#1a1410] hover:text-[#1a1410] transition-colors"
-                      >
-                        <RefreshCw className="w-3 h-3" /> Replace
-                      </button>
-                      <button 
-                        onClick={clearImage}
-                        className="flex-1 border border-red-200 text-red-600 bg-red-50 px-3 py-1.5 flex items-center justify-center gap-1.5 font-bold text-[11px] uppercase tracking-wider font-sans hover:bg-red-600 hover:text-white hover:border-red-600 transition-colors"
-                      >
-                        <X className="w-3 h-3" /> Remove
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="w-full flex flex-col gap-2 z-10">
-                    {/* Most shoppers use the camera, so it is the big button on a phone; on a
-                        computer, choosing a file is. */}
-                    <button
-                      onClick={triggerCamera}
-                      className="lg:hidden w-full bg-accent hover:bg-accent-dark text-white py-3.5 flex items-center justify-center gap-2 font-bold text-[12px] uppercase tracking-widest transition-colors"
-                    >
-                      <Camera className="w-4 h-4" /> Take Photo
-                    </button>
-                    <button
-                      onClick={triggerFileBrowser}
-                      className="w-full border border-[#1a1410] text-[#1a1410] lg:bg-accent lg:border-accent lg:text-white py-3 flex items-center justify-center gap-2 font-bold text-[12px] uppercase tracking-widest hover:bg-[#1a1410] hover:text-white lg:hover:bg-accent-dark transition-colors"
-                    >
-                      <FolderOpen className="w-4 h-4" /> <span className="lg:hidden">Choose from gallery</span><span className="hidden lg:inline">Choose a photo</span>
-                    </button>
-                    <p className="text-muted text-[12px] mt-1"><span className="hidden lg:inline">or drag one here · </span>PNG or JPG, any size</p>
-                  </div>
-                )}
-              </div>
-
-              <p className="flex items-center justify-center gap-1.5 text-[12px] text-muted mb-4">
-                <Lock className="w-3.5 h-3.5 shrink-0" /> Used only for this try-on. Never shared.
-              </p>
-
-            </div>
-          )}
-
-          {tryonState === 'generated' && selectedImage && (
-            <div className="mb-4 animate-fade-in mt-4">
-              <div 
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragEnter={handleDragEnter}
-                onDragLeave={handleDragLeave}
-                className={`bg-white border-2 flex flex-col items-center justify-center text-center relative overflow-hidden group p-2 min-h-[140px] rounded-xl mb-3 transition-all ${isDragging ? 'border-accent border-dashed bg-[#fffaf0] scale-[1.02] shadow-md' : 'border-[#f6ad55]'}`}
-              >
-                <img ref={activeImageRef} src={selectedImage} alt="Your Portrait" className="h-[120px] w-auto object-contain shadow-sm rounded-lg pointer-events-none" />
-              </div>
-              <div className="flex items-center gap-2 z-10 justify-center w-full">
-                <button 
-                  onClick={triggerFileBrowser} 
-                  className="flex-1 border border-[rgba(26,20,16,0.2)] text-[#4a5568] bg-white px-3 py-2 flex items-center justify-center gap-1.5 font-bold text-[11px] uppercase tracking-wider font-sans hover:border-[#1a1410] hover:text-[#1a1410] transition-colors"
-                >
-                  <RefreshCw className="w-3 h-3" /> Replace
-                </button>
-                <button 
-                  onClick={clearImage}
-                  className="flex-1 border border-red-200 text-red-600 bg-red-50 px-3 py-2 flex items-center justify-center gap-1.5 font-bold text-[11px] uppercase tracking-wider font-sans hover:bg-red-600 hover:text-white hover:border-red-600 transition-colors"
-                >
-                  <X className="w-3 h-3" /> Remove
-                </button>
-              </div>
-            </div>
-          )}
-
-          {tryonState === 'generated' && (
-            <button
-              onClick={startGeneration}
-              disabled={isChangingBackground || isModifying}
-              className="w-full mb-6 py-4 text-[11px] font-bold tracking-[2px] uppercase flex items-center justify-center gap-2 transition-all bg-transparent border border-[rgba(26,20,16,0.3)] text-[#1a1410] hover:border-[#1a1410] animate-fade-in disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-[rgba(26,20,16,0.3)]"
-            >
-              <RefreshCw className="h-4 w-4" />
-              <span>REGENERATE</span>
-            </button>
-          )}
-
-          {tryonState === 'generated' && (!sourceGeneration?.category || sourceGeneration?.category.toUpperCase() === 'SAREE') && (
-            <div className="mb-6 animate-fade-in border-t border-[rgba(26,20,16,0.1)] pt-6">
-
-              <div className="bg-[rgba(26,20,16,0.05)] p-1 flex">
-                <button
-                  onClick={() => setActiveTab('sleeve')}
-                  disabled={isModifying || isChangingBackground}
-                  className={`flex-1 py-3 text-[11px] font-bold tracking-[1.5px] uppercase transition-all duration-300 ${(isModifying || isChangingBackground) ? 'opacity-50 cursor-not-allowed' : ''} ${activeTab === 'sleeve'
-                      ? 'bg-white shadow-sm text-[#1a1410]'
-                      : 'text-muted hover:text-[#1a1410]'
-                    }`}
-                >
-                  SLEEVE STYLE
-                </button>
-                <button
-                  onClick={() => setActiveTab('neck')}
-                  disabled={isModifying || isChangingBackground}
-                  className={`flex-1 py-3 text-[11px] font-bold tracking-[1.5px] uppercase transition-all duration-300 ${(isModifying || isChangingBackground) ? 'opacity-50 cursor-not-allowed' : ''} ${activeTab === 'neck'
-                      ? 'bg-white shadow-sm text-[#1a1410]'
-                      : 'text-muted hover:text-[#1a1410]'
-                    }`}
-                >
-                  NECK STYLE
-                </button>
-              </div>
-
-              {activeTab === 'sleeve' && (
-                <div className="grid grid-cols-3 gap-3 animate-fade-in mt-6">
-                  {SHOWCASE_BLOUSES.map((b) => (
-                    <button
-                      key={b.id}
-                      onClick={() => setShowcaseBlouse(b.id)}
-                      disabled={isModifying || isChangingBackground}
-                      className={`relative aspect-square border overflow-hidden transition-all flex items-end justify-center pb-2 ${(isModifying || isChangingBackground) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-[#1a1410]'} ${showcaseBlouse === b.id ? 'ring-2 ring-accent border-transparent scale-[1.02] shadow-sm' : 'border-[rgba(26,20,16,0.2)]'}`}
-                      title={b.name}
-                    >
-                      <img src={b.image} alt={b.name} className="absolute inset-0 w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                      <span className="relative z-10 text-[11px] uppercase tracking-wider font-bold text-white drop-shadow-md">
-                        {b.name}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {activeTab === 'neck' && (
-                <div className="grid grid-cols-3 gap-3 animate-fade-in mt-6">
-                  {SHOWCASE_NECKS.map((n) => (
-                    <button
-                      key={n.id}
-                      onClick={() => setShowcaseNeck(n.id)}
-                      disabled={isModifying || isChangingBackground}
-                      className={`relative aspect-square border overflow-hidden transition-all flex items-end justify-center pb-2 ${(isModifying || isChangingBackground) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-[#1a1410]'} ${showcaseNeck === n.id ? 'ring-2 ring-accent border-transparent scale-[1.02] shadow-sm' : 'border-[rgba(26,20,16,0.2)]'}`}
-                      title={n.name}
-                    >
-                      <img src={n.image} alt={n.name} className="absolute inset-0 w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                      <span className="relative z-10 text-[11px] uppercase tracking-widest font-bold text-white drop-shadow-md">
-                        {n.name}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <button
-                onClick={applyModification}
-                disabled={isModifying || isChangingBackground}
-                className="w-full mt-6 bg-[#1a1410] text-[#faf7f2] py-4 text-[11px] font-bold tracking-[1.5px] uppercase transition-colors hover:bg-black shadow-md flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
-              >
-                {isModifying ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    APPLYING...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4" />
-                    APPLY CHANGES
-                  </>
-                )}
-              </button>
-            </div>
-          )}
-
-          <button
-            onClick={startGeneration}
-            disabled={!selectedImage || tryonState === 'generating'}
-            className={`w-full py-4 text-[11px] font-bold tracking-[2px] uppercase flex items-center justify-center gap-2 transition-all shadow-lg ${selectedImage && tryonState !== 'generating'
-                ? 'bg-accent hover:bg-accent-dark text-white cursor-pointer hover:shadow-xl active:scale-[0.99]'
-                : 'bg-[rgba(26,20,16,0.1)] text-muted cursor-not-allowed shadow-none'
-              } ${tryonState === 'generated' ? 'hidden' : ''}`}
-          >
-            <span>{tryonState === 'generating' ? 'FITTING IN PROGRESS...' : 'SEE MYSELF IN THIS'}</span>
-          </button>
-
+          <div className="p-4 md:p-5">
+            <h3 className="text-[13px] font-semibold mb-2.5">Your photo</h3>
+            {photoBox}
+            <p className="flex items-center gap-1.5 text-[12px] text-muted mt-2.5"><Lock className="w-3.5 h-3.5 shrink-0" /> Used only for this try-on, never shared.</p>
+          </div>
         </aside>
 
-        {/* Center: Canvas */}
-        <main className="flex-1 bg-[#ede8df] relative overflow-hidden flex items-center justify-center p-8">
-          <div className="absolute inset-0 opacity-10 pointer-events-none">
-            <div className="absolute border-[rgba(26,20,16,0.2)] border-r border-t right-[-192px] size-[384px] top-[-192px]" />
-          </div>
-
-          <div className="aspect-[3/4] bg-[#faf7f2] w-full max-w-[500px] shadow-2xl border border-[rgba(26,20,16,0.05)] relative overflow-hidden flex items-center justify-center animate-fade-in z-10">
-
-            {tryonState === 'initial' && (
-              <img src={drapedDressUrl} alt="Garment" className="w-full h-full object-cover" />
-            )}
-
-            {tryonState === 'generating' && (
-              <div className="absolute inset-0 bg-white/90 flex flex-col items-center justify-center p-8 text-center animate-fade-in z-20">
-                <div className="w-[280px] h-[280px]">
-                  <DotLottieReact
-                    src="https://lottie.host/1014dfd1-04b7-4311-bee6-0807da37a820/KcoFjrbtZT.lottie"
-                    loop
-                    autoplay
-                  />
-                </div>
-              </div>
-            )}
-
-            {tryonState === 'generated' && (
-              <div className="relative w-full h-full animate-fade-in group/canvas">
+        {/* The picture */}
+        <main className="flex-1 min-w-0 min-h-[560px] md:min-h-0 flex flex-col">
+          <div className="flex-1 min-h-0 flex items-center justify-center p-4 md:p-6">
+            <div className="relative h-full max-h-[72vh] md:max-h-none aspect-[3/4] max-w-full rounded-lg overflow-hidden bg-[#ece4d8]">
+              {tryonState !== 'generated' && (
+                <img src={drapedDressUrl} alt="The look" className={`w-full h-full object-cover transition-opacity ${tryonState === 'generating' ? 'opacity-35' : ''}`} />
+              )}
+              {tryonState === 'generated' && (
                 <div {...carouselSwipe} className="absolute inset-0">
-  <img src={displayResultUrl} alt="Your Personal Try-On" className={`w-full h-full object-cover transition-opacity duration-700 ${(isChangingBackground || isModifying) ? 'opacity-40 blur-[2px]' : 'opacity-100'}`} />
+                  <img src={displayResultUrl} alt="You in this look" className={`w-full h-full object-cover transition-opacity duration-500 ${busy ? 'opacity-40' : ''}`} />
                 </div>
-
-                {/* Carousel Navigation Overlays */}
-                {carouselResults.length > 1 && (
-                  <>
-                    {currentSlideIndex > 0 && (
-                      <button onClick={prevSlide} aria-label="Previous try-on" className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 z-30 transition-all shadow-md backdrop-blur-md border border-white/20">
-                        <ChevronLeft className="w-5 h-5 stroke-[3]" />
-                      </button>
-                    )}
-                    {currentSlideIndex < carouselResults.length - 1 && (
-                      <button onClick={nextSlide} aria-label="Next try-on" className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60 z-30 transition-all rotate-180 shadow-md backdrop-blur-md border border-white/20">
-                        <ChevronLeft className="w-5 h-5 stroke-[3]" />
-                      </button>
-                    )}
-                  </>
-                )}
-
-                {/* Background Changing Animation */}
-                {isChangingBackground && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center z-20 bg-white/60 backdrop-blur-[2px]">
-                    <div className="w-[280px] h-[280px]">
-                      <DotLottieReact
-                        src="https://lottie.host/1014dfd1-04b7-4311-bee6-0807da37a820/KcoFjrbtZT.lottie"
-                        loop
-                        autoplay
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {/* Outfit Modification Animation */}
-                {isModifying && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center z-20 bg-white/60 backdrop-blur-[2px]">
-                    <div className="w-[280px] h-[280px]">
-                      <DotLottieReact
-                        src="https://lottie.host/1014dfd1-04b7-4311-bee6-0807da37a820/KcoFjrbtZT.lottie"
-                        loop
-                        autoplay
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {tryonState === 'initial' && (
-              <div className="absolute bottom-4 left-0 right-0 flex justify-center pointer-events-none">
-                <div className="bg-black/80 backdrop-blur-sm text-white text-[11px] font-bold uppercase tracking-widest px-4 py-2 shadow-lg">
-                  THE GARMENT YOU WILL TRY ON
+              )}
+              {(tryonState === 'generating' || busy) && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/40">
+                  <div className="w-40 h-40"><DotLottieReact src="https://lottie.host/1014dfd1-04b7-4311-bee6-0807da37a820/KcoFjrbtZT.lottie" loop autoplay /></div>
+                  {tryonState === 'generating' && (
+                    <div className="w-48 h-1 rounded-full bg-white/70 overflow-hidden"><div className="h-full bg-ink transition-all duration-500" style={{ width: `${Math.max(4, progress)}%` }} /></div>
+                  )}
+                  <span className="text-[13px] font-medium text-ink">{tryonState === 'generating' ? 'Fitting it on you, about 30 seconds' : 'Updating your picture'}</span>
                 </div>
-              </div>
-            )}
-            
-            {/* Filmstrip Overlay */}
-            {tryonState === 'generated' && carouselResults.length > 0 && (
-              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[90%] z-30 flex justify-center gap-1.5 overflow-x-auto p-1.5 bg-black/50 backdrop-blur-md rounded-xl shadow-2xl border border-white/20"
-                style={{ scrollbarWidth: 'none' }}>
+              )}
+              {tryonState === 'initial' && (
+                <span className="absolute left-3 bottom-3 rounded bg-white/90 px-2 py-1 text-[12px]">The look you will try on</span>
+              )}
+              {tryonState === 'generated' && carouselResults.length > 1 && (
+                <>
+                  {currentSlideIndex > 0 && (
+                    <button onClick={prevSlide} aria-label="Previous try-on" className="absolute left-2 top-1/2 -translate-y-1/2 size-9 rounded-full bg-white/90 grid place-items-center shadow-sm"><ChevronLeft className="w-5 h-5" /></button>
+                  )}
+                  {currentSlideIndex < carouselResults.length - 1 && (
+                    <button onClick={nextSlide} aria-label="Next try-on" className="absolute right-2 top-1/2 -translate-y-1/2 size-9 rounded-full bg-white/90 grid place-items-center shadow-sm rotate-180"><ChevronLeft className="w-5 h-5" /></button>
+                  )}
+                </>
+              )}
+            </div>
+            {tryonState === 'generated' && carouselResults.length > 1 && (
+              <div className="hidden md:flex flex-col gap-2 ml-3 max-h-full overflow-y-auto no-scrollbar">
                 {carouselResults.map((res, idx) => (
-                  <div key={res.id} className="relative group/thumb shrink-0 cursor-pointer" onClick={() => setCurrentSlideIndex(idx)}>
-                    {/* The RESULT, not the garment. This strip is how you flip between the try-ons you
-                        have done, and every thumbnail showed the same outfit photograph -- so trying
-                        one dress three times gave three identical thumbnails and no way to tell them
-                        apart. Your own results all look different, which is what makes it a carousel. */}
-                    <img src={res.resultImageUrl} alt={`Try-on ${idx + 1}`} className={`w-10 h-14 object-cover rounded-md transition-all duration-300 ${currentSlideIndex === idx ? 'border-[1.5px] border-accent opacity-100 scale-105 shadow-sm' : 'border border-[rgba(255,255,255,0.2)] opacity-50 hover:opacity-100'}`} />
-                    {/* Delete button */}
-                    <button onClick={(e) => handleCarouselDelete(e, res.id)} aria-label="Delete this try-on" className="absolute -top-1.5 -right-1.5 bg-red-500/90 hover:bg-red-500 text-white p-0.5 rounded-full md:opacity-0 md:group-hover/thumb:opacity-100 transition-opacity shadow-md">
-                      <X className="w-3 h-3 stroke-[3]" />
+                  <div key={res.id} className="relative group/thumb">
+                    <button type="button" onClick={() => setCurrentSlideIndex(idx)} aria-label={`Try-on ${idx + 1}`}>
+                      <img src={res.resultImageUrl} alt="" className={`w-14 aspect-[3/4] object-cover rounded-md ring-2 ${currentSlideIndex === idx ? 'ring-ink' : 'ring-transparent opacity-70 hover:opacity-100'}`} />
                     </button>
+                    <button type="button" onClick={(e) => handleCarouselDelete(e, res.id)} aria-label="Remove this try-on"
+                      className="absolute -top-1.5 -right-1.5 size-5 rounded-full bg-white text-ink shadow grid place-items-center opacity-0 group-hover/thumb:opacity-100"><X className="w-3 h-3" /></button>
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-        </main>
-
-        {/* Right Side: Background Panel */}
-        {tryonState === 'generated' && (
-          <aside className="w-full xl:w-[360px] bg-[#faf7f2] border-l border-[rgba(26,20,16,0.1)] p-8 shrink-0 flex flex-col justify-start xl:overflow-y-auto animate-fade-in">
-            <h3 className="font-serif text-[20px] text-[#1a1410] mb-2">Change Background</h3>
-            <p className="text-[11px] tracking-[0.5px] text-muted mb-8">Select a background and apply it to your try-on.</p>
-
-            {/* Capped and scrollable ONLY from xl up, where the panel is a fixed 360px column
-                beside the image and has nowhere else to grow. Below that the panel is a
-                full-width block and the PAGE scrolls, so capping the grid there would nest a
-                scrolling box inside a scrolling page -- a phone user would fight to reach the
-                last backgrounds, and Apply would still sit below the fold. min-h-0 is required
-                alongside the cap: this is a flex child, and a flex child will not shrink below
-                its content without it, so the overflow would do nothing. pr-1 keeps the
-                scrollbar off the thumbnails. */}
-            <div
-              /* The cap and the scroller apply at EVERY width, not just xl. Uncapped on a
-                 phone the grid ran 787px tall and pushed APPLY BACKGROUND 1388px past the
-                 fold, which is the same complaint as on desktop. Capped, the button sits on
-                 the same screen as the picker.
-                 gridAutoRows must be max-content. A capped container has a definite height,
-                 and 'auto' rows turn flexible against a definite height -- they were divided
-                 evenly, collapsing fourteen tiles to 75px rows. Each tile clips its overflow,
-                 so the name under the picture was cut off entirely and the container never
-                 overflowed, leaving nothing to scroll. align-content does not help: the rows
-                 are already too short before alignment runs. */
-              className="mb-8 max-h-[46vh] min-h-0 overflow-y-auto pr-1"
-              style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, gridAutoRows: 'max-content' }}
-            >
-              {BACKGROUND_OPTIONS.map((bg) => (
-                <button
-                  key={bg.id}
-                  disabled={isChangingBackground || isModifying}
-                  onClick={() => setSelectedBg(bg.id)}
-                  title={bg.name}
-                  className={`group transition-all ${selectedBg === bg.id ? 'ring-2 ring-accent shadow-md' : ''} ${(isChangingBackground || isModifying) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    textAlign: 'left',
-                    overflow: 'hidden',
-                    borderRadius: 6,
-                    background: '#fff',
-                    padding: 4,
-                    boxShadow: selectedBg === bg.id ? '0 2px 8px rgba(196,147,63,0.28)' : '0 1px 2px rgba(26,20,16,0.06)',
-                    border: selectedBg === bg.id ? '1px solid #c2410c' : '1px solid rgba(26,20,16,0.12)'
-                  }}
-                >
-                  {/* 125% = a 4:5 portrait box, sized by padding-top so it does not depend on a
-                      utility class surviving the build. It was 75% (4:3 landscape) while all
-                      fourteen backgrounds are portrait, so cover discarded 22-50% of each one.
-                      These are vertical scenes -- the arch or lintel above and the floor below
-                      are what identify them -- and a centred landscape crop removed both.
-                      Centred is correct for all fourteen: every scene is horizontally centred,
-                      so no per-image object-position is needed. */}
-                  <div style={{ position: 'relative', width: '100%', paddingTop: '125%', overflow: 'hidden', background: '#efe9e1', borderRadius: 3 }}>
-                    <img
-                      src={bg.image}
-                      alt={bg.name}
-                      loading="lazy"
-                      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                    />
-                  </div>
-                  {/* The name sits UNDER the picture, not over it -- laid over the image it was
-                      unreadable on the pale backgrounds. Fixed two-line height rather than a
-                      line-clamp: -webkit-box silently failed to apply here (computed display
-                      came back flow-root), and the height is what actually keeps every row the
-                      same. Only "Sunflower Terrace Mandap" overruns it; the button carries
-                      title={bg.name} so the full name is still available on hover. */}
-                  <div style={{ padding: '4px 3px 2px', borderTop: '1px solid rgba(26,20,16,0.06)' }}>
-                    <span style={{
-                      display: 'block', overflow: 'hidden', height: 24,
-                      fontSize: 10, fontWeight: 700, letterSpacing: '0.01em',
-                      textTransform: 'uppercase', color: '#1a1410', lineHeight: 1.2
-                    }}>{bg.name}</span>
-                  </div>
-                </button>
-              ))}
+          {tryonState === 'generated' && (
+            <div className="shrink-0 bg-white border-t border-line">
+              <div className="flex gap-5 px-4 md:px-6 border-b border-line" role="tablist">
+                {editTabs.map(t => (
+                  <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} disabled={busy} onClick={() => setActiveTab(t.id)}
+                    className={`py-2.5 text-[13.5px] font-medium border-b-2 -mb-px ${tab === t.id ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{t.label}</button>
+                ))}
+              </div>
+              <div className="flex gap-2.5 overflow-x-auto no-scrollbar px-4 md:px-6 py-3">
+                {stripItems.map(it => (
+                  <button key={it.id} type="button" disabled={busy} onClick={it.pick} title={it.name} className="w-[84px] shrink-0 text-left disabled:opacity-50">
+                    <img src={it.image} alt="" loading="lazy" className={`w-[84px] h-[64px] object-cover rounded-md ring-2 ${it.on ? 'ring-ink' : 'ring-transparent'}`} />
+                    <span className={`block mt-1 text-[11.5px] leading-tight truncate ${it.on ? 'text-ink' : 'text-muted'}`}>{it.name}</span>
+                  </button>
+                ))}
+              </div>
             </div>
+          )}
 
-            <button
-              onClick={applyBackground}
-              disabled={!selectedBg || isChangingBackground || isModifying}
-              className="w-full bg-[#1a1410] text-[#faf7f2] py-4 text-[11px] font-bold tracking-[1.5px] uppercase transition-colors disabled:opacity-50 disabled:cursor-not-allowed hover:bg-black flex items-center justify-center gap-2 shadow-md"
-            >
-              {isChangingBackground && <RefreshCw className="w-4 h-4 animate-spin" />}
-              {isChangingBackground ? 'APPLYING...' : 'APPLY BACKGROUND'}
-            </button>
-          </aside>
-        )}
+          <div className="sticky bottom-0 shrink-0 bg-white border-t border-line px-4 md:px-6 py-3">
+            {actionError && <p role="alert" className="text-[13px] text-accent-dark mb-2">{actionError}</p>}
+            <div className="flex flex-wrap items-center gap-2.5">
+              {tryonState === 'generated' ? (
+                <>
+                  {tab === 'background' ? (
+                    <button type="button" onClick={applyBackground} disabled={!selectedBg || busy}
+                      className="h-11 px-5 rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:bg-[#d9cfc2]">
+                      {isChangingBackground ? 'Applying' : 'Apply background'}
+                    </button>
+                  ) : (
+                    <button type="button" onClick={applyModification} disabled={busy}
+                      className="h-11 px-5 rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:bg-[#d9cfc2]">
+                      {isModifying ? 'Applying' : `Apply ${tab === 'sleeve' ? 'sleeves' : 'neck'}`}
+                    </button>
+                  )}
+                  <button type="button" onClick={startGeneration} disabled={busy || !selectedImage}
+                    className="h-11 px-5 rounded-lg border border-ink text-[14px] font-medium hover:bg-paper disabled:opacity-50">Try again</button>
+                  <span className="text-[12.5px] text-muted sm:ml-auto">{tab === 'background' ? (selectedBg ? '' : 'Pick a background below.') : ''}</span>
+                </>
+              ) : (
+                <>
+                  <button type="button" onClick={startGeneration} disabled={!selectedImage || tryonState === 'generating'}
+                    className="h-11 px-6 w-full sm:w-auto rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:bg-[#d9cfc2]">
+                    {tryonState === 'generating' ? 'Fitting it on you' : 'See myself in this'}
+                  </button>
+                  <span className="text-[12.5px] text-muted sm:ml-auto">{selectedImage ? 'Ready when you are.' : 'Add your photo to start.'}</span>
+                </>
+              )}
+            </div>
+          </div>
+        </main>
       </div>
-      <VendorLimitModal
-        isOpen={showVendorLimitModal}
-        onClose={() => setShowVendorLimitModal(false)}
-        userType={limitVariant}
-        allowGuest
-      />
 
-      {/* Out of credits here means the SHOP's customer try-ons are used up. The person
-          reading it is usually a shopper, who was being told to subscribe to a merchant plan. */}
-      <VendorUpgradeModal
-        isOpen={showUpgradeModal}
-        onClose={() => setShowUpgradeModal(false)}
-        userType={openedByVendor ? 'vendor' : 'customer'}
-      />
+      <VendorLimitModal isOpen={showVendorLimitModal} onClose={() => setShowVendorLimitModal(false)} userType={limitVariant} allowGuest />
+      {/* Out of credits here means the SHOP's customer try-ons are used up. */}
+      <VendorUpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} userType={openedByVendor ? 'vendor' : 'customer'} />
       <ImageHistoryDock />
-      
       {floatingAnimation && (
-        <FloatingImageAnimation 
+        <FloatingImageAnimation
           imageUrl={floatingAnimation.url}
           sourceRect={floatingAnimation.sourceRect}
           onComplete={() => {
-            if (floatingAnimation.url.startsWith('blob:')) {
-              URL.revokeObjectURL(floatingAnimation.url);
-            }
+            if (floatingAnimation.url.startsWith('blob:')) URL.revokeObjectURL(floatingAnimation.url);
             isAnimatingRef.current = false;
             setFloatingAnimation(null);
           }}

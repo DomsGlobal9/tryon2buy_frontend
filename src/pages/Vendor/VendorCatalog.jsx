@@ -1,32 +1,31 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Search, Plus, Package, Box, Filter, LogOut, Image as ImageIcon, Trash2, AlertTriangle, User, Eye, X, ChevronDown } from 'lucide-react';
+import { Search, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import { API_URL } from '../../config';
 import VendorProfileModal from '../../components/VendorProfileModal';
 import { expireVendorSession, loginPath } from '../../utils/auth';
 import { categoryLabel } from '../../utils/categories';
-import GarmentCard from '../../components/GarmentCard';
 import { GridSkeleton } from '../../components/Skeleton';
 import { thumb } from '../../utils/thumb';
+import AppBar, { BarButton } from '../../components/ui/AppBar';
+import Dialog from '../../components/ui/Dialog';
+import { B2B_LINKS } from '../../components/ui/b2bLinks';
 
 const VendorCatalog = () => {
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [allowedCategories, setAllowedCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [productToDelete, setProductToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [previewProduct, setPreviewProduct] = useState(null);
-
-  useEffect(() => {
-    fetchData();
-  }, []);
+  // Set when the catalogue could not be loaded. An empty list here used to read as "my
+  // products were deleted" when the login had only expired or the server was down.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const handleLogout = () => {
     localStorage.removeItem('vendor_token');
@@ -34,10 +33,6 @@ const VendorCatalog = () => {
     localStorage.removeItem('portal_type');
     navigate('/');
   };
-
-  // Set when the catalogue could not be loaded. An empty list here used to read as "my
-  // products were deleted" when the login had only expired or the server was down.
-  const [loadFailed, setLoadFailed] = useState(false);
 
   const sendToLogin = () => {
     expireVendorSession();
@@ -47,22 +42,17 @@ const VendorCatalog = () => {
   const fetchData = async () => {
     setLoadFailed(false);
     try {
+      const headers = { 'Authorization': `Bearer ${localStorage.getItem('vendor_token')}` };
       const [productsRes, profileRes] = await Promise.all([
-        fetch(`${API_URL}/api/tryon/catalog/products`, {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('vendor_token')}` }
-        }),
-        fetch(`${API_URL}/api/tryon/vendor/profile`, {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('vendor_token')}` }
-        })
+        fetch(`${API_URL}/api/tryon/catalog/products`, { headers }),
+        fetch(`${API_URL}/api/tryon/vendor/profile`, { headers })
       ]);
       if (productsRes.status === 401) return sendToLogin();
       const productsData = await productsRes.json().catch(() => null);
       if (!productsRes.ok || !Array.isArray(productsData)) throw new Error(`catalog ${productsRes.status}`);
       setProducts(productsData);
       const profileData = await profileRes.json().catch(() => ({}));
-      if (profileData.allowedCategories) {
-        setAllowedCategories(profileData.allowedCategories);
-      }
+      if (profileData.allowedCategories) setAllowedCategories(profileData.allowedCategories);
     } catch (err) {
       console.error('Failed to fetch catalog or profile', err);
       setLoadFailed(true);
@@ -71,366 +61,148 @@ const VendorCatalog = () => {
     }
   };
 
-  const getProductId = (product) => {
-    if (product.sku) return product.sku.toUpperCase();
-    return `PRD-${product.id.split('-')[0].toUpperCase()}`;
-  };
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { fetchData(); }, []);
+
+  const getProductId = (product) => product.sku ? product.sku.toUpperCase() : `PRD-${product.id.split('-')[0].toUpperCase()}`;
 
   const filteredProducts = products.filter(product => {
     const q = searchQuery.toLowerCase();
-    const pId = getProductId(product).toLowerCase();
-    const matchesSearch = product.title.toLowerCase().includes(q) || pId.includes(q);
+    const matchesSearch = product.title.toLowerCase().includes(q) || getProductId(product).toLowerCase().includes(q);
     const matchesCategory = selectedCategory === 'ALL' || product.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
 
-  const handleTryOn = (product) => {
-    if (product.primaryAssetId) {
-      navigate(`/vendor/preview/${product.primaryAssetId}`);
-    }
-  };
+  const categories = allowedCategories.length ? allowedCategories : [...new Set(products.map(p => p.category))];
 
   const confirmDelete = async () => {
     if (!productToDelete) return;
     setIsDeleting(true);
+    setDeleteError('');
     try {
       const res = await fetch(`${API_URL}/api/tryon/catalog/products/${productToDelete.id}`, {
         method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('vendor_token')}`
-        }
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('vendor_token')}` }
       });
       if (res.status === 401) return sendToLogin();
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `delete ${res.status}`);
-
       setProducts(products.filter(p => p.id !== productToDelete.id));
       setProductToDelete(null);
     } catch (err) {
-      // Detail to the console; the server's own wording is not written for this screen.
       console.error(err);
-      alert('Could not delete this product. Please try again.');
+      setDeleteError('This product could not be deleted just now. Please try again.');
     } finally {
       setIsDeleting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#faf7f2] font-sans">
-      {/* Header */}
-      <header className="bg-white border-b border-[#e5e0d8] px-4 md:px-8 py-3 md:py-4 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3 md:gap-4">
-            <button 
-              onClick={() => navigate('/vendor/upload')}
-              className="text-gray-400 hover:text-[#1A1410] hover:bg-gray-100 p-1 md:p-1.5 rounded-full transition-colors flex items-center justify-center -ml-1 md:-ml-2"
-              title="Go Back"
-            >
-              <ArrowLeft className="w-5 h-5 md:w-6 md:h-6" />
-            </button>
-            <div className="hidden sm:block bg-[#1A1410] text-[#faf7f2] p-2 md:p-2.5 rounded-xl shadow-md">
-              <Package className="w-5 h-5 md:w-6 md:h-6" />
-            </div>
-            <div>
-              <h1 className="text-lg md:text-2xl font-bold text-[#1A1410] tracking-tight whitespace-nowrap">Product Catalog</h1>
-              <p className="hidden md:block text-sm text-gray-500 font-medium mt-0.5">Manage and preview your digitized garments.</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 md:gap-4">
-            <button 
-              onClick={() => navigate('/vendor/upload')}
-              className="bg-accent hover:bg-accent-dark text-white px-3 py-2 md:px-6 md:py-3 font-bold tracking-widest uppercase text-[11px] md:text-xs flex items-center gap-1.5 md:gap-2 transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5"
-            >
-              <Plus className="w-4 h-4" />
-              <span className="hidden sm:inline">Digitize New Product</span>
-              <span className="sm:hidden">New</span>
-            </button>
-            
-            <div className="w-px h-6 bg-[#e5e0d8] mx-1 md:mx-2 hidden sm:block"></div>
-            
-            <button 
-              onClick={() => setIsProfileModalOpen(true)}
-              className="flex items-center justify-center bg-[#faf7f2] hover:bg-white border border-[#e5e0d8] hover:border-accent text-[#5c544d] hover:text-accent w-8 h-8 md:w-10 md:h-10 rounded-xl transition-all shadow-sm flex-shrink-0"
-              title="Business Profile"
-            >
-              <User className="w-4 h-4 md:w-5 md:h-5" />
-            </button>
+    <div className="min-h-[100dvh] flex flex-col bg-paper font-sans text-ink">
+      <AppBar
+        homeTo="/vendor/catalog"
+        links={B2B_LINKS}
+        right={<>
+          <span className="hidden md:inline"><BarButton onClick={() => setIsProfileModalOpen(true)}>Business profile</BarButton></span>
+          <BarButton onClick={handleLogout}>Sign out</BarButton>
+        </>}
+      />
 
-            <button 
-              onClick={handleLogout}
-              className="flex items-center gap-1.5 md:gap-2 bg-[#faf7f2] hover:bg-red-50 border border-[#e5e0d8] hover:border-red-200 text-[#5c544d] hover:text-red-600 px-3 py-2 md:px-4 md:py-2.5 font-bold uppercase tracking-widest text-[11px] md:text-[11px] transition-all shadow-sm flex-shrink-0"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Logout</span>
+      <div className="bg-white border-b border-line px-4 md:px-6 py-3 flex flex-col md:flex-row md:items-center gap-3">
+        <label className="relative md:w-80">
+          <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text" placeholder="Search by name or SKU" value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full h-10 pl-9 pr-3 rounded-lg border border-line bg-paper text-[14px] placeholder:text-muted focus:outline-none focus:border-ink"
+          />
+        </label>
+        <div className="flex rounded-lg border border-line overflow-x-auto no-scrollbar w-full md:w-auto">
+          {['ALL', ...categories].map((cat, i) => (
+            <button key={cat} type="button" onClick={() => setSelectedCategory(cat)}
+              className={`px-3.5 h-9 text-[13px] whitespace-nowrap ${i ? 'border-l border-line' : ''} ${selectedCategory === cat ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}>
+              {cat === 'ALL' ? 'All' : categoryLabel(cat)}
             </button>
-          </div>
+          ))}
         </div>
-      </header>
+        <span className="md:ml-auto text-[13px] text-muted">{filteredProducts.length} {filteredProducts.length === 1 ? 'product' : 'products'}</span>
+      </div>
 
-      <main className="max-w-7xl mx-auto py-4 md:py-6 px-4 md:px-8">
-        
-        {/* Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-          <div className="relative w-full max-w-md">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <Search className="h-5 w-5 text-gray-400" />
-            </div>
-            <input
-              type="text"
-              placeholder="Search by name or SKU"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="block w-full pl-11 pr-4 py-3 bg-white border border-[#e5e0d8] rounded-xl text-sm placeholder-gray-400 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all shadow-sm"
-            />
-          </div>
-          
-          <div className="flex items-center gap-3 text-sm font-bold text-[#5c544d]">
-            <div className="relative">
-              <button 
-                onClick={() => setIsFilterOpen(!isFilterOpen)}
-                className={`h-11 md:h-12 bg-white border ${isFilterOpen ? 'border-accent text-accent' : 'border-[#e5e0d8] text-[#5c544d] hover:border-accent hover:text-accent'} rounded-xl px-4 flex items-center justify-center shadow-sm gap-2 transition-all`}
-              >
-                <Filter className="w-4 h-4 md:w-5 md:h-5" />
-                <span className="text-[11px] md:text-xs font-bold tracking-widest uppercase hidden sm:inline">
-                  {selectedCategory === 'ALL' ? 'Filter' : selectedCategory}
-                </span>
-                {selectedCategory !== 'ALL' && (
-                  <div className="w-2 h-2 rounded-full bg-accent sm:hidden" />
-                )}
-              </button>
-
-              <AnimatePresence>
-                {isFilterOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setIsFilterOpen(false)} />
-                    <motion.div
-                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      transition={{ duration: 0.15, ease: "easeOut" }}
-                      className="absolute right-0 top-full mt-2 w-48 bg-white border border-[#e5e0d8] rounded-2xl shadow-xl z-50 overflow-hidden"
-                    >
-                      <div className="p-3 border-b border-[#e5e0d8] bg-[#faf7f2]">
-                        <h4 className="text-[11px] font-bold text-gray-500 uppercase tracking-widest px-1">Filter by Category</h4>
-                      </div>
-                      <div className="p-1.5 max-h-60 overflow-y-auto">
-                        <button
-                          onClick={() => { setSelectedCategory('ALL'); setIsFilterOpen(false); }}
-                          className={`w-full text-left px-3 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors ${selectedCategory === 'ALL' ? 'bg-accent/10 text-accent' : 'text-[#1A1410] hover:bg-[#faf7f2]'}`}
-                        >
-                          All Categories
-                        </button>
-                        {allowedCategories.map(cat => (
-                          <button
-                            key={cat}
-                            onClick={() => { setSelectedCategory(cat); setIsFilterOpen(false); }}
-                            className={`w-full text-left px-3 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors mt-0.5 ${selectedCategory === cat ? 'bg-accent/10 text-accent' : 'text-[#1A1410] hover:bg-[#faf7f2]'}`}
-                          >
-                            {categoryLabel(cat)}
-                          </button>
-                        ))}
-                      </div>
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
-            
-            <div className="h-11 md:h-12 bg-white border border-[#e5e0d8] rounded-xl px-4 flex items-center justify-center shadow-sm">
-              <span className="text-[11px] md:text-xs font-bold tracking-widest uppercase">{filteredProducts.length} Products</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Loading State */}
-        {loading && (
-          <div className="flex justify-center"><GridSkeleton /></div>
-        )}
+      <main className="flex-1 px-4 md:px-6 py-5">
+        {loading && <GridSkeleton />}
 
         {!loading && loadFailed && (
-          <div role="alert" className="bg-white rounded-2xl border border-[#dcd6cc] p-12 flex flex-col items-center justify-center text-center">
-            <AlertTriangle className="w-8 h-8 text-accent mb-4" />
-            <h3 className="text-lg font-bold text-[#1A1410] mb-2">Your catalog could not be loaded</h3>
-            <p className="text-gray-500 max-w-md mb-6">Your products are safe. Please check your connection and try again.</p>
-            <button
-              onClick={() => { setLoading(true); fetchData(); }}
-              className="bg-[#1A1410] hover:bg-black text-white px-8 py-3.5 font-bold tracking-widest uppercase text-xs transition-all shadow-md"
-            >
-              Try again
-            </button>
+          <div className="max-w-md mx-auto text-center py-16">
+            <h3 className="font-serif text-[24px] mb-1">The catalog didn't load</h3>
+            <p className="text-[14px] text-muted mb-5">Your products are safe. Check the connection and try again.</p>
+            <button onClick={() => { setLoading(true); fetchData(); }} className="h-11 px-5 rounded-lg bg-ink text-white text-[14px] font-medium">Try again</button>
           </div>
         )}
 
-        {/* Empty State */}
         {!loading && !loadFailed && products.length === 0 && (
-          <div className="bg-white rounded-2xl border border-dashed border-[#dcd6cc] p-16 flex flex-col items-center justify-center text-center">
-            <div className="w-16 h-16 bg-[#faf7f2] rounded-full flex items-center justify-center mb-6">
-              <Box className="w-8 h-8 text-[#dcd6cc]" />
-            </div>
-            <h3 className="text-xl font-bold text-[#1A1410] mb-2">Your Catalog is Empty</h3>
-            <p className="text-gray-500 max-w-md mb-8">You haven't digitized any products yet. Upload your flat lays or mannequin photos to generate AI drapes.</p>
-            <button 
-              onClick={() => navigate('/vendor/upload')}
-              className="bg-[#1A1410] hover:bg-black text-white px-8 py-3.5 font-bold tracking-widest uppercase text-xs transition-all shadow-md"
-            >
-              Digitize First Product
-            </button>
+          <div className="max-w-md mx-auto text-center py-16">
+            <h3 className="font-serif text-[24px] mb-1">No products yet</h3>
+            <p className="text-[14px] text-muted mb-5">Add a garment's photos and we'll make a model photo you can try on customers.</p>
+            <button onClick={() => navigate('/vendor/upload')} className="h-11 px-5 rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark">Add your first product</button>
           </div>
         )}
 
-        {/* Filter/Search Empty State */}
         {!loading && products.length > 0 && filteredProducts.length === 0 && (
-          <div className="py-20 flex flex-col items-center justify-center text-center">
-            <div className="w-64 h-64 mb-4 -mt-12">
-              <DotLottieReact
-                src="https://lottie.host/b4ed5a46-067b-4dd4-b59b-581573941a6b/yxLLumxzjB.lottie"
-                loop
-                autoplay
-              />
-            </div>
-            <h3 className="text-xl font-bold text-[#1A1410] mb-2">No Matching Products</h3>
-            <p className="text-gray-500 max-w-md">We couldn't find any products matching your current category or search filters.</p>
-            <button 
-              onClick={() => { setSearchQuery(''); setSelectedCategory('ALL'); }}
-              className="mt-6 text-accent hover:text-[#1A1410] font-bold text-xs uppercase tracking-widest transition-colors"
-            >
-              Clear All Filters
-            </button>
+          <div className="text-center py-16">
+            <p className="text-[14px] text-muted mb-3">Nothing matches that search.</p>
+            <button onClick={() => { setSearchQuery(''); setSelectedCategory('ALL'); }} className="text-[14px] text-accent font-medium">Show all products</button>
           </div>
         )}
 
-        {/* Product Grid */}
-        {!loading && products.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-6">
+        {!loading && filteredProducts.length > 0 && (
+          <div className="grid gap-4 md:gap-5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))' }}>
             {filteredProducts.map((product) => {
-              const pId = getProductId(product);
               const imageUrl = product.primaryAsset?.imageUrl;
-              
               return (
-                <GarmentCard
-                  key={product.id}
-                  image={imageUrl ? thumb(imageUrl, 480) : undefined}
-                  title={product.title}
-                  subtitle={`${pId} · ${categoryLabel(product.category)}`}
-                  onOpen={() => setPreviewProduct(product)}
-                  openLabel={`View ${product.title} full size`}
-                  onTryOn={() => handleTryOn(product)}
-                  // Visible on the card, but never instant: it opens the "Delete Product?" question.
-                  actions={[{ key: 'delete', label: `Delete ${product.title}`, danger: true, icon: <Trash2 className="w-3.5 h-3.5" />, onClick: () => setProductToDelete(product) }]}
-                />
+                <article key={product.id} className="group">
+                  <button type="button" onClick={() => setPreviewProduct(product)} className="block w-full aspect-[3/4] rounded-lg overflow-hidden bg-soft" aria-label={`View ${product.title}`}>
+                    {imageUrl && <img src={thumb(imageUrl, 480)} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300" />}
+                  </button>
+                  <div className="mt-2 flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-medium truncate">{product.title}</p>
+                      <p className="text-[12px] text-muted truncate">{categoryLabel(product.category)} · {getProductId(product)}</p>
+                    </div>
+                    <button type="button" onClick={() => product.primaryAssetId && navigate(`/vendor/preview/${product.primaryAssetId}`)}
+                      className="shrink-0 h-8 px-3 rounded-md bg-ink text-white text-[13px] font-medium hover:bg-black">Open</button>
+                  </div>
+                </article>
               );
             })}
           </div>
         )}
       </main>
 
-      {/* Delete Confirmation Modal */}
-      {productToDelete && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl p-6 md:p-8 max-w-sm w-full shadow-2xl relative">
-            <div className="flex flex-col items-center text-center">
-              <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-4 border border-red-100">
-                <AlertTriangle className="w-8 h-8" />
-              </div>
-              <h3 className="text-xl font-bold text-[#1A1410] mb-2">Delete Product?</h3>
-              <p className="text-sm text-gray-500 mb-8">
-                Are you sure you want to delete <strong>{productToDelete.title}</strong>? This will permanently remove the product and all associated generated try-on images.
-              </p>
-              <div className="flex items-center gap-3 w-full">
-                <button
-                  onClick={() => setProductToDelete(null)}
-                  disabled={isDeleting}
-                  className="flex-1 py-3 px-4 font-bold text-xs uppercase tracking-widest text-[#5c544d] bg-[#faf7f2] hover:bg-[#e5e0d8] transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmDelete}
-                  disabled={isDeleting}
-                  className="flex-1 py-3 px-4 font-bold text-xs uppercase tracking-widest text-white bg-red-600 hover:bg-red-700 transition-colors flex items-center justify-center gap-2"
-                >
-                  {isDeleting ? (
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                  ) : (
-                    <>
-                      <Trash2 className="w-4 h-4" /> Delete
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Preview Modal */}
-      <AnimatePresence>
+      <Dialog open={!!previewProduct} onClose={() => setPreviewProduct(null)} title={previewProduct?.title || ''} wide
+        footer={previewProduct && <>
+          <button type="button" onClick={() => { const p = previewProduct; setPreviewProduct(null); setDeleteError(''); setProductToDelete(p); }}
+            className="h-11 px-4 rounded-lg text-[14px] font-medium text-muted hover:text-ink hover:bg-soft flex items-center gap-2"><Trash2 className="w-4 h-4" />Delete</button>
+          <button type="button" onClick={() => navigate(`/vendor/preview/${previewProduct.primaryAssetId}`)}
+            className="h-11 px-5 rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark">Open fitting</button>
+        </>}>
         {previewProduct && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.2 } }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" 
-            onClick={() => setPreviewProduct(null)}
-          >
-            <motion.div 
-              initial={{ scale: 0.85, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: -10, transition: { type: 'spring', duration: 0.4 } }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="relative max-w-4xl max-h-[90vh] flex flex-col items-center justify-center" 
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="relative inline-block">
-                <motion.button 
-                  onClick={() => setPreviewProduct(null)}
-                  whileHover={{ scale: 1.1, rotate: 90 }}
-                  whileTap={{ scale: 0.9, rotate: -90 }}
-                  className="absolute top-3 right-3 text-white/80 hover:text-white transition-colors bg-black/50 hover:bg-black/80 rounded-full p-1.5 z-[110] shadow-md border border-white/10"
-                >
-                  <X className="w-5 h-5" />
-                </motion.button>
-                
-                {previewProduct.primaryAsset?.imageUrl ? (
-                  <motion.img 
-                    src={previewProduct.primaryAsset.imageUrl} 
-                    alt={previewProduct.title} 
-                    initial={{ scale: 0.8, filter: "blur(10px)" }}
-                    animate={{ scale: 1, filter: "blur(0px)" }}
-                    exit={{ scale: 0.4, opacity: 0, rotate: -10, filter: "blur(20px)", transition: { duration: 0.3, ease: "easeIn" } }}
-                    className="max-w-full max-h-[80vh] object-contain rounded-xl shadow-2xl" 
-                  />
-                ) : (
-                  <div className="w-full aspect-[3/4] max-w-md bg-white rounded-xl flex items-center justify-center text-gray-400">
-                    <ImageIcon className="w-16 h-16 opacity-50" />
-                  </div>
-                )}
-              </div>
-              <motion.div 
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 }}
-                className="mt-4 text-center"
-              >
-                <h3 className="text-white text-xl font-bold tracking-wide">{previewProduct.title}</h3>
-                <p className="text-white/70 text-sm mt-1">{getProductId(previewProduct)} · {categoryLabel(previewProduct.category)}</p>
-                {/* The one place Delete lives: on every card it sat one tap from Try it on. */}
-                <button
-                  onClick={() => { const p = previewProduct; setPreviewProduct(null); setProductToDelete(p); }}
-                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 border border-white/30 text-white/80 hover:text-white hover:border-red-400 hover:bg-red-600/80 text-[12px] font-semibold transition-colors"
-                >
-                  <Trash2 className="w-4 h-4" /> Delete product
-                </button>
-              </motion.div>
-            </motion.div>
-          </motion.div>
+          <>
+            <p className="mb-3">{categoryLabel(previewProduct.category)} · {getProductId(previewProduct)}</p>
+            {previewProduct.primaryAsset?.imageUrl && <img src={previewProduct.primaryAsset.imageUrl} alt={previewProduct.title} className="w-full max-h-[62vh] object-contain rounded-lg bg-soft" />}
+          </>
         )}
-      </AnimatePresence>
+      </Dialog>
 
-      <VendorProfileModal 
-        isOpen={isProfileModalOpen} 
-        onClose={() => setIsProfileModalOpen(false)} 
-      />
+      <Dialog open={!!productToDelete} onClose={() => !isDeleting && setProductToDelete(null)} title="Delete this product?"
+        footer={<>
+          <button type="button" onClick={() => setProductToDelete(null)} disabled={isDeleting} className="h-11 px-4 rounded-lg border border-line text-[14px] font-medium hover:bg-paper">Keep it</button>
+          <button type="button" onClick={confirmDelete} disabled={isDeleting} className="h-11 px-5 rounded-lg bg-ink text-white text-[14px] font-medium disabled:opacity-60">{isDeleting ? 'Deleting' : 'Delete'}</button>
+        </>}>
+        <strong className="text-ink">{productToDelete?.title}</strong> and the try-ons made from it will be removed from your catalog.
+        {deleteError && <p role="alert" className="mt-3 text-accent-dark">{deleteError}</p>}
+      </Dialog>
+
+      <VendorProfileModal isOpen={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} />
     </div>
   );
 };
