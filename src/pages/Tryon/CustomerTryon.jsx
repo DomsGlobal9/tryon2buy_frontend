@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { API_URL } from '../../config';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, Upload, Lock, Camera, X } from 'lucide-react';
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
+import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
 import VendorLimitModal from '../../components/VendorLimitModal';
 import { saveToHistory, getActiveImage, deactivateActiveImage, clearAllHistory, subscribeToImageEvents, EVENTS, saveTryonResult, getTryonResultsBySelfie, deleteTryonResult, updateTryonResult, pingSelfieActivity } from '../../utils/imageStore';
 import { swipeable } from '../../utils/swipe';
@@ -23,7 +23,7 @@ import { useIsTouchDevice } from '../../utils/device';
 const GENERATION_REQUEST_TIMEOUT_MS = 120000;
 
 
-// Display-only — no prompts or raw image logic here.
+// Display-only â€” no prompts or raw image logic here.
 // The backend resolves everything from prompts.js using these IDs.
 /**
  * The backgrounds offered in the Change Background panel.
@@ -757,7 +757,7 @@ export default function CustomerTryon() {
               )}
               {(tryonState === 'generating' || busy) && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/40">
-                  <div className="w-40 h-40"><DotLottieReact src="https://lottie.host/1014dfd1-04b7-4311-bee6-0807da37a820/KcoFjrbtZT.lottie" loop autoplay /></div>
+                  <SafeLottie src={LOTTIE_FITTING} size={160} />
                   {tryonState === 'generating' && (
                     <div className="w-48 h-1 rounded-full bg-white/70 overflow-hidden"><div className="h-full bg-ink transition-all duration-500" style={{ width: `${Math.max(4, progress)}%` }} /></div>
                   )}

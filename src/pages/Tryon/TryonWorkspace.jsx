@@ -8,6 +8,7 @@ import { toUploadableJpeg, uploadSelfie } from '../../utils/imageUpload';
 const GENERATION_REQUEST_TIMEOUT_MS = 120000;
 
 import { useNavigate } from 'react-router-dom';
+import SafeLottie, { LOTTIE_GENERATING } from '../../components/ui/SafeLottie';
 import VendorLimitModal from '../../components/VendorLimitModal';
 import VendorUpgradeModal from '../../components/VendorUpgradeModal';
 import SampleWorkspaceModal from '../../components/SampleWorkspaceModal';
@@ -637,7 +638,7 @@ export default function TryonWorkspace({ onExit }) {
             </div>
           )}
         </div>
-        <span className="text-[12px] text-ink">{slot.label}{!slot.required && <span className="text-muted"> · optional</span>}</span>
+        <span className="text-[12px] text-ink">{slot.label}{!slot.required && <span className="text-muted"> Â· optional</span>}</span>
       </div>
     );
   };
@@ -735,7 +736,7 @@ export default function TryonWorkspace({ onExit }) {
               )}
               {tryonState === 'generating' && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/40">
-                  <dotlottie-wc src="https://lottie.host/039ef93c-976a-4c61-a46d-63966c76e96e/9HZrOdg0ww.lottie" style={{ width: '180px', height: '180px' }} autoplay="true" loop="true"></dotlottie-wc>
+                  <SafeLottie src={LOTTIE_GENERATING} size={180} />
                   <div className="w-48 h-1 rounded-full bg-white/70 overflow-hidden"><div className="h-full bg-ink transition-all duration-500" style={{ width: `${Math.max(4, progress)}%` }} /></div>
                   <span className="text-[13px] text-ink font-medium">Fitting the outfit, about 30 seconds</span>
                 </div>

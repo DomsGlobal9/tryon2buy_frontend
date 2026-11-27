@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { API_URL } from '../../config';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Upload, Camera, X, Shirt } from 'lucide-react';
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
+import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
 import VendorLimitModal from '../../components/VendorLimitModal';
 import VendorUpgradeModal from '../../components/VendorUpgradeModal';
 import ImageHistoryDock from '../../components/ImageHistoryDock';
@@ -23,7 +23,7 @@ import { useIsTouchDevice } from '../../utils/device';
 const GENERATION_REQUEST_TIMEOUT_MS = 120000;
 
 
-// Display-only — no prompts or raw image logic here.
+// Display-only â€” no prompts or raw image logic here.
 // The backend resolves everything from prompts.js using these IDs.
 /**
  * The backgrounds offered in the Change Background panel.
@@ -960,7 +960,7 @@ export default function VendorTryon() {
               )}
               {busyNow && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/40">
-                  <div className="w-40 h-40"><DotLottieReact src="https://lottie.host/1014dfd1-04b7-4311-bee6-0807da37a820/KcoFjrbtZT.lottie" loop autoplay /></div>
+                  <SafeLottie src={LOTTIE_FITTING} size={160} />
                   <span className="text-[13px] font-medium">{tryonState === 'generating' ? 'Fitting the outfit, about 30 seconds' : 'Applying the change'}</span>
                 </div>
               )}

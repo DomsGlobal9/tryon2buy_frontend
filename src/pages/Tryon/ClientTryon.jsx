@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { API_URL, INVENTORY_API_URL, INVENTORY_APP_URL } from '../../config';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Check, ChevronLeft, RefreshCw, Lightbulb, CloudUpload, FolderOpen, Heart, Lock, Camera, X } from 'lucide-react';
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
+import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
 import VendorLimitModal from '../../components/VendorLimitModal';
 import { saveToHistory, getActiveImage, deactivateActiveImage, clearAllHistory, subscribeToImageEvents, EVENTS, saveTryonResult, getTryonResultsBySelfie, deleteTryonResult, updateTryonResult, pingSelfieActivity } from '../../utils/imageStore';
 import { swipeable } from '../../utils/swipe';
@@ -16,7 +16,7 @@ import { resolveBackTarget } from '../../utils/backTarget';
 import ShopperNumberGate, { heldShopProof, dropShopProof } from '../../components/ShopperNumberGate';
 
 
-// Display-only — no prompts or raw image logic here.
+// Display-only Ã¢â‚¬â€ no prompts or raw image logic here.
 // The backend resolves everything from prompts.js using these IDs.
 
 
@@ -195,7 +195,7 @@ export default function ClientTryon() {
           resultImageUrl: null,
           // The colour named, when the scan landed on one, so the page says which saree this is
           // rather than leaving a shopper to wonder if they scanned the right tag.
-          dressName: garment.colourName ? `${garment.title} — ${garment.colourName}` : garment.title,
+          dressName: garment.colourName ? `${garment.title} Ã¢â‚¬â€ ${garment.colourName}` : garment.title,
           category: garment.category
         });
         setLoading(false);
@@ -687,7 +687,7 @@ export default function ClientTryon() {
                     setSourceGeneration(prev => ({
                       ...(prev || {}),
                       garmentImageUrl: c.imageUrl,
-                      dressName: c.colourName ? `${garmentTitle} — ${c.colourName}` : garmentTitle
+                      dressName: c.colourName ? `${garmentTitle} Ã¢â‚¬â€ ${c.colourName}` : garmentTitle
                     }));
                   }}
                   title={c.colourName || c.variantCode}
@@ -836,7 +836,7 @@ export default function ClientTryon() {
                     >
                       <FolderOpen className="w-4 h-4" /> <span className="lg:hidden">Choose from gallery</span><span className="hidden lg:inline">Choose a photo</span>
                     </button>
-                    <p className="text-muted text-[12px] mt-1"><span className="hidden lg:inline">or drag one here · </span>PNG or JPG, any size</p>
+                    <p className="text-muted text-[12px] mt-1"><span className="hidden lg:inline">or drag one here Ã‚Â· </span>PNG or JPG, any size</p>
                   </div>
                 )}
               </div>
@@ -919,13 +919,7 @@ export default function ClientTryon() {
 
             {tryonState === 'generating' && (
               <div className="absolute inset-0 bg-white/90 flex flex-col items-center justify-center p-8 text-center animate-fade-in z-20">
-                <div className="w-[280px] h-[280px]">
-                  <DotLottieReact
-                    src="https://lottie.host/1014dfd1-04b7-4311-bee6-0807da37a820/KcoFjrbtZT.lottie"
-                    loop
-                    autoplay
-                  />
-                </div>
+                <SafeLottie src={LOTTIE_FITTING} size={280} />
               </div>
             )}
 
