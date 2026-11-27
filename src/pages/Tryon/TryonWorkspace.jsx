@@ -624,18 +624,20 @@ export default function TryonWorkspace({ onExit }) {
               </button>
             </>
           ) : (
-            <label htmlFor={`file-${slot.id}`} className="absolute inset-0 flex flex-col items-center justify-center gap-1 cursor-pointer text-muted">
-              <Upload className="w-4 h-4" />
-              <span className="text-[12px]">Upload</span>
-            </label>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-2 text-muted">
+              <label htmlFor={`file-${slot.id}`} className="flex flex-col items-center gap-1 cursor-pointer hover:text-ink">
+                <Upload className="w-4 h-4" />
+                <span className="text-[12px]">Upload</span>
+              </label>
+              {isTouch && (
+                <label htmlFor={`camera-${slot.id}`} className="flex items-center gap-1 rounded-full border border-line bg-white px-2.5 py-1 text-[12px] text-ink cursor-pointer">
+                  <Camera className="w-3.5 h-3.5" />Camera
+                </label>
+              )}
+            </div>
           )}
         </div>
-        <div className="flex items-center justify-between text-[12px]">
-          <span className="text-ink">{slot.label}{!slot.required && <span className="text-muted"> · optional</span>}</span>
-          {!slotData && isTouch && (
-            <label htmlFor={`camera-${slot.id}`} className="text-accent font-medium cursor-pointer flex items-center gap-1"><Camera className="w-3.5 h-3.5" />Camera</label>
-          )}
-        </div>
+        <span className="text-[12px] text-ink">{slot.label}{!slot.required && <span className="text-muted"> · optional</span>}</span>
       </div>
     );
   };
