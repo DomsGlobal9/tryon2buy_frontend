@@ -9,6 +9,7 @@ import KioskCamera from './KioskCamera';
 import KioskQr from './KioskQr';
 import { looksLink } from './looksLink';
 import { NumberPad, Digits } from './NumberPad';
+import { BrandLoader } from '../../components/RouteLoading';
 import './kiosk.css';
 
 /**
@@ -87,6 +88,8 @@ function KioskSignIn({ code, onSignedIn }) {
   const [lockedMsg, setLockedMsg] = useState(null);
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
+  const [shake, setShake] = useState(0);
+  const [dressed, setDressed] = useState(false);
 
   useEffect(() => {
     if (!code) return undefined;
@@ -105,8 +108,9 @@ function KioskSignIn({ code, onSignedIn }) {
     if (v.length < 6 || busy) return;
     setBusy(true);
     const r = await api.signIn(code, v);
-    setBusy(false); setValue('');
-    if (r.token) { onSignedIn(r); return; }
+    setBusy(false);
+    if (r.token) { setDressed(true); setTimeout(() => onSignedIn(r), 900); return; }
+    setValue(''); setShake(n => n + 1);
     if (r.locked) { setLockedMsg(r.message); return; }
     setProblem(r.offline ? 'This screen is not online. Check the Wi-Fi, then try again.' : r.message || 'Please try again.');
   };
@@ -123,23 +127,52 @@ function KioskSignIn({ code, onSignedIn }) {
   }
 
   return (
-    <div className="k-root k-setup">
-      <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="k-logo-plain" />
-      <p className="k-eyebrow">For the shop's staff</p>
-      <h1 className="k-h1 k-serif">{shop?.name || 'Shop kiosk'}</h1>
-      <div className="k-setup-shop">
-        <div>
-          <div className="k-label">Shop code</div>
-          <div className="k-h3 k-mono">{code}</div>
-        </div>
-      </div>
-      <h2 className="k-h2 k-serif">Type the kiosk PIN</h2>
-      <p className="k-sub">The 6-digit PIN your shop owner set in TryOn2Buy, under Shop kiosk.</p>
+    <div className="k-root k-signin">
+      <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="k-signin-logo" />
+      <motion.div key={shake} className="k-signin-form"
+        animate={shake ? { x: [0, -14, 12, -8, 6, 0] } : undefined} transition={{ duration: 0.45 }}>
+        <PinDress filled={value.length} of={6} dressed={dressed} />
+      </motion.div>
+      <p className="k-eyebrow">For the shop's staff · {code}</p>
+      <h1 className="k-h1 k-serif k-signin-name">{shop?.name || 'Shop kiosk'}</h1>
+      <p className="k-sub">{dressed ? 'Dressed and ready. Opening the kiosk…' : 'Type the kiosk PIN. Each number drapes a little more.'}</p>
       {lockedMsg ? <p className="k-alert" role="alert">{lockedMsg}</p> : problem && <p className="k-alert" role="alert">{problem}</p>}
       <Digits value={value} length={6} masked />
-      <NumberPad value={value} onChange={type} max={6} disabled={busy || !!lockedMsg} />
+      <NumberPad value={value} onChange={type} max={6} disabled={busy || dressed || !!lockedMsg} />
       {lockedMsg && <button type="button" className="k-btn k-quiet k-wide" onClick={() => setLockedMsg(null)}>Try again</button>}
     </div>
+  );
+}
+
+/**
+ * The PIN made visible as a fitting: a dress form, and each digit drapes the saree a little
+ * further down it. Six digits and it is fully dressed (the pallu sweeps across) and the kiosk
+ * opens; a wrong PIN shakes the form and the saree slips off again.
+ */
+const FORM = 'M48 18 C42 30 43 44 51 56 C46 66 47 72 51 78 L69 78 C73 72 74 66 69 56 C77 44 78 30 72 18 Z M51 78 L69 78 L88 140 L32 140 Z';
+function PinDress({ filled, of, dressed }) {
+  const reduce = useReducedMotion();
+  const h = dressed ? 160 : 14 + (filled / of) * 126;
+  const t = { duration: reduce ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] };
+  return (
+    <svg viewBox="0 0 120 160" className="k-signin-dress" aria-hidden="true">
+      <defs><clipPath id="pin-form"><path d={FORM} /></clipPath></defs>
+      <line x1="60" y1="140" x2="60" y2="153" stroke="#1a1410" strokeWidth="2" />
+      <line x1="47" y1="154" x2="73" y2="154" stroke="#1a1410" strokeWidth="2" strokeLinecap="round" />
+      <rect x="56" y="10" width="8" height="8" rx="2" fill="#1a1410" />
+      <g clipPath="url(#pin-form)">
+        <rect x="0" y="0" width="120" height="160" fill="#f3ede4" />
+        <motion.rect x="0" y="0" width="120" fill="#7a1f2b" initial={false} animate={{ height: h }} transition={t} />
+        {[44, 52, 60, 68, 76].map(x => (
+          <motion.line key={x} x1={x} y1="80" x2={x + (x - 60) * 0.35} y2="140" stroke="#000" strokeOpacity=".16" strokeWidth="1.2"
+            initial={false} animate={{ opacity: h > 90 ? 1 : 0 }} transition={t} />
+        ))}
+        <motion.rect x="0" y="133" width="120" height="7" fill="#d4a24c" initial={false} animate={{ opacity: h >= 140 ? 1 : 0 }} transition={t} />
+        <motion.path d="M70 16 L80 16 L46 96 L36 92 Z" fill="#d4a24c"
+          initial={false} animate={{ opacity: dressed ? 1 : 0, x: dressed ? 0 : 14, y: dressed ? 0 : -10 }} transition={{ ...t, duration: reduce ? 0 : 0.6 }} />
+      </g>
+      <path d={FORM} fill="none" stroke="#1a1410" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -182,7 +215,10 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
     setCatalogue(c => ({ ...c, loading: true, error: null }));
     try {
       const r = await api.pieces(slug, { page, dressType: type, colour });
-      setCatalogue(c => ({ items: replace ? r.items : [...c.items, ...r.items.filter(i => !c.items.some(x => x.productCode === i.productCode))], hasMore: r.hasMore, page, loading: false, error: null }));
+      setCatalogue(c => {
+        const items = replace ? r.items : [...c.items, ...r.items.filter(i => !c.items.some(x => x.productCode === i.productCode))];
+        return { items, hasMore: r.hasMore && r.items.length > 0 && items.length < (r.total ?? Infinity), page, loading: false, error: null };
+      });
       if (r.counts && page === 1 && !type && !colour) {
         setTypes(Object.entries(r.counts.dressType ?? {}).filter(([t, n]) => n > 0 && api.isTryOnType(t)).map(([t]) => t));
         setColours(Object.entries(r.counts.colour ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([c]) => c));
@@ -212,7 +248,7 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
     setSession(fresh());
     setColourFor(null); setConfirmDelete(false); setStillThere(null); setAt(0);
     setType(''); setColour('');
-    gridRef.current?.scrollTo?.({ top: 0 });
+    (gridRef.current?.closest('.k-home') || gridRef.current)?.scrollTo?.({ top: 0 });
   }, []);
 
   /* ── walk-away: 60s without a touch, then a 10s "Still there?", then wiped ── */
@@ -346,7 +382,12 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
   };
 
   const fade = reduce ? {} : { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.3 } };
-  const hero = useMemo(() => catalogue.items.slice(0, 6).map(i => i.imageUrl), [catalogue.items]);
+  const hexes = useMemo(() => {
+    const m = {};
+    for (const p of catalogue.items) for (const c of p.colours) if (c.colourName && c.colourHex) m[c.colourName.toLowerCase()] = c.colourHex;
+    return m;
+  }, [catalogue.items]);
+  const hexOf = (name) => hexes[String(name).toLowerCase()] || cssColour(name);
   const results = done.map(p => ({ url: p.url, title: p.title, colourName: p.colourName }));
 
   return (
@@ -356,42 +397,45 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
       <AnimatePresence mode="wait">
         {screen === 'home' && (
           <motion.section key="home" className="k-screen k-home" {...fade}>
-            <HomeHero images={hero} shopName={shop?.name} logoHold={logoHold} reduce={reduce} />
+            <header className="k-rail-head">
+              <button type="button" className="k-rail-logo" aria-label="TryOn2Buy" {...logoHold}>
+                <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" draggable={false} />
+              </button>
+              {shop?.name && <span className="k-rail-shop k-serif">{shop.name}</span>}
+            </header>
             <div className="k-home-body" ref={gridRef}>
-              <div className="k-home-copy">
-                <h1 className="k-h1 k-serif">Step in to try it on.</h1>
-                <p className="k-sub">Pick up to {MAX_PICKS} pieces. One photo, and you see yourself in all of them in about 30 seconds.</p>
-              </div>
+              <h1 className="k-rail-title k-serif">Browse the rail. Pick up to {MAX_PICKS}.</h1>
+              <p className="k-sub k-rail-sub">Swipe along. Tap the piece in front to try it on. One photo dresses you in all of them.</p>
+
               {types.length > 1 && (
-                <div className="k-chips" role="radiogroup" aria-label="Type">
-                  <Chip on={!type} onClick={() => setType('')}>All</Chip>
-                  {types.map(t => <Chip key={t} on={type === t} onClick={() => setType(t)}>{titleCase(t)}</Chip>)}
-                </div>
-              )}
-              {colours.length > 1 && (
-                <div className="k-chips k-chips-soft" role="radiogroup" aria-label="Colour">
-                  <Chip soft on={!colour} onClick={() => setColour('')}>Any colour</Chip>
-                  {colours.map(c => <Chip soft key={c} on={colour === c} onClick={() => setColour(colour === c ? '' : c)}>{titleCase(c)}</Chip>)}
-                </div>
-              )}
-              <ul className="k-grid">
-                {catalogue.items.map((p, i) => (
-                  <motion.li key={p.productCode} initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: reduce ? 0 : Math.min(i, 8) * 0.04 }}>
-                    <button type="button" className={`k-tile ${isPicked(p.productCode) ? 'k-tile-on' : ''}`} onClick={() => tapPiece(p)} aria-pressed={isPicked(p.productCode)}>
-                      <span className="k-tile-im"><TileImage src={p.imageUrl} title={p.title} />
-                        {isPicked(p.productCode) && <span className="k-tick"><Check className="k-ico" /></span>}
-                      </span>
-                      <span className="k-tile-name">{p.title}</span>
-                      <span className="k-tile-meta">{titleCase(p.dressType)}{p.colours.length > 1 ? ` · ${p.colours.length} colours` : p.colours[0]?.colourName ? ` · ${p.colours[0].colourName}` : ''}</span>
+                <nav className="k-rail-types" role="radiogroup" aria-label="Type">
+                  {[['', 'Everything'], ...types.map(t => [t, titleCase(t) + (/s$/i.test(t) ? '' : 's')])].map(([v, label]) => (
+                    <button key={v || 'all'} type="button" role="radio" aria-checked={type === v} onClick={() => setType(v)}
+                      className={`k-rail-type k-serif ${type === v ? 'k-rail-type-on' : ''}`}>
+                      {label}{type === v && <motion.span layoutId="k-type-line" className="k-rail-type-line" />}
                     </button>
-                  </motion.li>
-                ))}
-              </ul>
-              {catalogue.loading && (
-                <ul className="k-grid" aria-label="Loading the pieces" role="status">
-                  {Array.from({ length: catalogue.items.length ? 3 : 6 }, (_, i) => <li key={i} className="k-skel shimmer" />)}
-                </ul>
+                  ))}
+                </nav>
               )}
+
+              {colours.length > 1 && (
+                <div className="k-swatches" role="radiogroup" aria-label="Colour">
+                  <button type="button" role="radio" aria-checked={!colour} onClick={() => setColour('')} className={`k-swatch ${!colour ? 'k-swatch-on' : ''}`}>
+                    <span className="k-swatch-dot k-swatch-all" /><span className="k-swatch-name">Any</span>
+                  </button>
+                  {colours.map(c => (
+                    <button key={c} type="button" role="radio" aria-checked={colour === c} onClick={() => setColour(colour === c ? '' : c)} className={`k-swatch ${colour === c ? 'k-swatch-on' : ''}`}>
+                      <span className="k-swatch-dot" style={{ background: hexOf(c) }} /><span className="k-swatch-name">{titleCase(c)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {catalogue.items.length > 0 && (
+                <Rail items={catalogue.items} isPicked={isPicked} onPick={tapPiece} reduce={reduce}
+                  onNearEnd={() => { if (catalogue.hasMore && !catalogue.loading) load(catalogue.page + 1, false); }} />
+              )}
+              {catalogue.loading && catalogue.items.length === 0 && <BrandLoader lines={['Hanging the pieces…', 'Pressing the pleats…', 'Pinning the drape…']} />}
               {!catalogue.loading && catalogue.error && (
                 <div className="k-empty">
                   <p className="k-sub">{catalogue.error === 'offline' ? 'This screen is not online just now.' : 'The pieces could not be loaded.'}</p>
@@ -400,11 +444,10 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
               )}
               {!catalogue.loading && !catalogue.error && catalogue.items.length === 0 && (
                 <div className="k-empty">
-                  <p className="k-sub">{type || colour ? 'Nothing in this choice just now.' : 'No pieces to try on yet. Please ask the staff.'}</p>
+                  <p className="k-sub">{type || colour ? 'Nothing on the rail in this choice just now.' : 'The rail is empty for now. Please ask the staff.'}</p>
                   {(type || colour) && <button type="button" className="k-btn k-quiet" onClick={() => { setType(''); setColour(''); }}>Show everything</button>}
                 </div>
               )}
-              {catalogue.hasMore && !catalogue.loading && <button type="button" className="k-btn k-quiet k-more" onClick={() => load(catalogue.page + 1, false)}>Show more</button>}
               <div className="k-tray-space" />
             </div>
             <AnimatePresence>
@@ -556,6 +599,74 @@ function TileImage({ src, title }) {
   const [broken, setBroken] = useState(!src);
   if (broken) return <span className="k-tile-missing k-serif">{title}</span>;
   return <img src={src} alt="" loading="lazy" draggable={false} onError={() => setBroken(true)} />;
+}
+
+/** A colour name as CSS can paint it ("Dark Blue" -> darkblue), else a neutral fabric grey. */
+const FABRIC = { mustard: '#d4a017', offwhite: '#f4eee1', cream: '#f3e5c8', ivory: '#f6f0dc', ranipink: '#e0218a', peach: '#f4b18f', rust: '#b7410e', gold: '#c9a13b', golden: '#c9a13b', copper: '#b8733a', wine: '#722f37', bottlegreen: '#0b4f3c', mehendi: '#7c8b2e', mehndi: '#7c8b2e', onion: '#c98fa2', onionpink: '#c98fa2', mauve: '#b784a7', teal: '#167c80', beige: '#e3d5bc', multi: 'conic-gradient(#7a1f2b,#b7791f,#0f5c4d,#2b3a67,#7a1f2b)', multicolour: 'conic-gradient(#7a1f2b,#b7791f,#0f5c4d,#2b3a67,#7a1f2b)' };
+function cssColour(name) {
+  const n = String(name || '').toLowerCase().replace(/\s+/g, '');
+  if (FABRIC[n]) return FABRIC[n];
+  if (typeof CSS !== 'undefined' && CSS.supports?.('color', n)) return n;
+  return '#c9bfb3';
+}
+
+/**
+ * The shop's pieces hanging on a brass rail. Swipe sideways; the piece in front is large with its
+ * colours and a Try this on button; the ones either side wait, smaller, on their hangers. Tapping a
+ * side piece brings it to the front.
+ */
+function Rail({ items, isPicked, onPick, onNearEnd, reduce }) {
+  const ref = useRef(null);
+  const [front, setFront] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const onScroll = () => {
+      const mid = el.scrollLeft + el.clientWidth / 2;
+      let best = 0, bestD = Infinity;
+      [...el.children].forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bestD) { bestD = d; best = i; } });
+      setFront(best);
+      if (best >= items.length - 3) onNearEnd();
+    };
+    onScroll();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, [items.length, onNearEnd]);
+  const bring = (i) => { const c = ref.current?.children[i]; c?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); };
+  return (
+    <div className="k-rail-wrap">
+      <div className="k-rail-bar" aria-hidden="true" />
+      <ul className="k-rail" ref={ref}>
+        {items.map((p, i) => {
+          const on = i === front, picked = isPicked(p.productCode);
+          return (
+            <li key={p.productCode} className={`k-hang ${on ? 'k-hang-on' : ''} ${picked ? 'k-hang-picked' : ''}`}>
+              <svg className="k-hanger" viewBox="0 0 120 46" aria-hidden="true">
+                <path d="M60 2 C66 2 68 8 64 12 C61 14 60 16 60 19 M60 19 L10 42 L110 42 Z" fill="none" stroke="#1a1410" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+              </svg>
+              <button type="button" className="k-hang-card" onClick={() => (on ? onPick(p) : bring(i))} aria-pressed={picked} aria-label={on ? `${picked ? 'Remove' : 'Try on'} ${p.title}` : `Show ${p.title}`}>
+                <span className="k-hang-im shimmer"><TileImage src={p.imageUrl} title={p.title} />
+                  {picked && <span className="k-tick"><Check className="k-ico" /></span>}
+                </span>
+              </button>
+              <div className="k-hang-info">
+                <p className="k-hang-name k-serif">{p.title}</p>
+                <p className="k-hang-dots" aria-label={`${p.colours.length} colour${p.colours.length === 1 ? '' : 's'}`}>
+                  {p.colours.slice(0, 6).map(c => <span key={c.variantCode || c.colourName} style={{ background: c.colourHex || cssColour(c.colourName) }} title={c.colourName || ''} />)}
+                  <em>{p.colours.length > 1 ? `${p.colours.length} colours` : (p.colours[0]?.colourName || titleCase(p.dressType))}</em>
+                </p>
+                {on && (
+                  <button type="button" className={`k-btn ${picked ? 'k-quiet' : 'k-primary'} k-hang-cta`} onClick={() => onPick(p)}>
+                    {picked ? 'Picked · tap to remove' : 'Try this on'}
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 function HomeHero({ images, shopName, logoHold, reduce }) {
