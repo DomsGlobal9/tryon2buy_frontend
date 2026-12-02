@@ -326,3 +326,27 @@
 .k-root .k-swatch { border: 0 !important; background: transparent !important; padding: 0; min-height: 0; border-radius: 0; box-shadow: none; }
 .k-swatch-dot { display: block; flex: none; aspect-ratio: 1 / 1; height: auto; }
 .k-root .k-rail-type, .k-root .k-hang-card, .k-root .k-rail-logo { border: 0 !important; background: transparent !important; padding-left: 0; padding-right: 0; box-shadow: none; }
+
+/* Fit the home on one screen: one swipeable swatch row, pieces sized by the screen's height,
+   no spare scroll at the bottom (the tray's own space appears only when something is picked). */
+.k-home { --hang-w: min(calc(560 * var(--u)), calc(44dvh * .75)); }
+.k-rail-head { padding-top: calc(32 * var(--u)); }
+.k-rail-title { font-size: calc(64 * var(--u)); margin-top: calc(28 * var(--u)); }
+.k-rail-types { padding-top: calc(28 * var(--u)); }
+.k-rail-type { min-height: calc(80 * var(--u)); font-size: calc(44 * var(--u)); }
+.k-swatches { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-top: calc(22 * var(--u));
+  -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); }
+.k-swatches::-webkit-scrollbar { display: none; }
+.k-swatch { min-width: calc(112 * var(--u)); max-width: calc(140 * var(--u)); }
+.k-swatch-dot { width: calc(64 * var(--u)); }
+.k-swatch-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.k-rail-wrap { margin-top: calc(26 * var(--u)); }
+.k-hang { width: var(--hang-w); }
+.k-rail { padding: 0 calc((100vw - var(--hang-w)) / 2) calc(16 * var(--u)); }
+.k-hang-info { min-height: 0; margin-top: calc(18 * var(--u)); }
+.k-hang-name { font-size: calc(36 * var(--u)); }
+.k-hang-cta { margin-top: calc(16 * var(--u)); }
+.k-home .k-home-body { padding-bottom: calc(40 * var(--u)); }
+.k-home .k-tray-space { height: 0; }
+.k-home:has(.k-tray) .k-home-body { padding-bottom: calc(230 * var(--u)); }
+@media (orientation: landscape) { .k-home { --hang-w: min(calc(420 * var(--u)), calc(46dvh * .75)); } }
