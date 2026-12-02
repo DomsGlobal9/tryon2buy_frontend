@@ -8,15 +8,14 @@ export { LogOut };
  * for a guest in the Studio. Plain text links with an underline for the current page; the right side
  * carries whatever the page needs (credits, account, sign out).
  *
- * Back: shown whenever there is somewhere to go back to inside the app (the browser's own history),
- * or when the page names a parent (`back`), e.g. Upload goes back to the Catalog. A first page opened
- * from a bookmark with no parent shows no back arrow, so it never leads out of the app by surprise.
+ * Back: only on inner pages that have no tab of their own (the fitting screen), and only when the
+ * page names where back goes (`back`). The tab pages (Studio, Gallery, Catalog, Upload, Kiosk) never
+ * show it: their tabs already are the way around, and a back arrow there led nowhere useful.
  */
 export default function AppBar({ links = [], right = null, homeTo = '/', back = null }) {
   const navigate = useNavigate();
-  const canGoBack = typeof window !== 'undefined' && (window.history.state?.idx ?? 0) > 0;
-  const showBack = canGoBack || !!back;
-  const goBack = () => (canGoBack ? navigate(-1) : navigate(back));
+  const showBack = !!back;
+  const goBack = () => navigate(back);
   return (
     <header className="shrink-0 bg-white border-b border-line z-30">
     <div className="h-14 flex items-center gap-2 md:gap-5 px-2 md:px-5">

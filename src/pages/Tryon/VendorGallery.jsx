@@ -117,7 +117,6 @@ export default function VendorGallery() {
     <div className="min-h-[100dvh] flex flex-col bg-paper font-sans text-ink antialiased">
       <AppBar
         homeTo="/"
-        back="/workspace"
         links={[{ to: '/workspace', label: 'Studio' }, { to: '/gallery', label: 'Gallery' }]}
         right={<><HowItWorks page="gallery" /><BarButton icon={LogOut} onClick={signOut}>Sign out</BarButton></>}
       />

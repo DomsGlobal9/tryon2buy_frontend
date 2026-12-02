@@ -691,7 +691,7 @@ export default function TryonWorkspace({ onExit }) {
   return (
     <div className="h-[100dvh] flex flex-col bg-paper font-sans text-ink antialiased">
       <AppBar
-        homeTo="/"        back="/"
+        homeTo="/"
         links={isGuestMode ? [{ to: '/workspace', label: 'Studio' }] : [{ to: '/workspace', label: 'Studio' }, { to: '/gallery', label: 'Gallery' }]}
         right={<>
           <HowItWorks page="studio" />

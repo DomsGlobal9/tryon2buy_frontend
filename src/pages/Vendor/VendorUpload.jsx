@@ -324,7 +324,7 @@ const VendorUpload = () => {
 
   return (
     <div className="h-[100dvh] flex flex-col bg-paper font-sans text-ink">
-      <AppBar homeTo="/vendor/catalog" back="/vendor/catalog" links={B2B_LINKS}
+      <AppBar homeTo="/vendor/catalog" links={B2B_LINKS}
         right={<>
           <HowItWorks page="upload" /><BarButton onClick={() => setIsProfileModalOpen(true)}><span className="md:hidden">Profile</span><span className="hidden md:inline">Business profile</span></BarButton>
           <BarButton icon={LogOut} onClick={handleLogout}>Sign out</BarButton>

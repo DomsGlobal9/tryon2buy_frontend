@@ -102,7 +102,7 @@ const VendorCatalog = () => {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-paper font-sans text-ink">
       <AppBar
-        homeTo="/vendor/catalog"        back="/"
+        homeTo="/vendor/catalog"
         links={B2B_LINKS}
         right={<>
           <HowItWorks page="catalog" /><BarButton onClick={() => setIsProfileModalOpen(true)}><span className="md:hidden">Profile</span><span className="hidden md:inline">Business profile</span></BarButton>

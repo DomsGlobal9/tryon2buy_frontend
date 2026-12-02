@@ -99,7 +99,7 @@ export default function KioskSettings() {
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-paper font-sans text-ink antialiased">
-      <AppBar homeTo="/vendor/catalog" back="/vendor/catalog" links={B2B_LINKS} right={<><HowItWorks page="kiosk" /><BarButton icon={LogOut} onClick={handleLogout}>Sign out</BarButton></>} />
+      <AppBar homeTo="/vendor/catalog" links={B2B_LINKS} right={<><HowItWorks page="kiosk" /><BarButton icon={LogOut} onClick={handleLogout}>Sign out</BarButton></>} />
 
       <main className="flex-1 w-full max-w-[960px] mx-auto px-4 md:px-6 py-6 md:py-10">
         <p className="text-[12px] uppercase tracking-[0.14em] text-muted">Shop kiosk</p>
