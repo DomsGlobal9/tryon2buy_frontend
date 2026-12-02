@@ -16,6 +16,7 @@ const LooksPage = lazy(() => import('./pages/Kiosk/LooksPage'));
 const VendorAuth = lazy(() => import('./pages/Tryon/VendorAuth'));
 const ClientAuth = lazy(() => import('./pages/Vendor/ClientAuth'));
 const VendorCatalog = lazy(() => import('./pages/Vendor/VendorCatalog'));
+const KioskSettings = lazy(() => import('./pages/Vendor/KioskSettings'));
 const VendorUpload = lazy(() => import('./pages/Vendor/VendorUpload'));
 const VendorTryon = lazy(() => import('./pages/Vendor/VendorTryon'));
 import Landing from './pages/Landing/Landing';
@@ -82,6 +83,7 @@ export default function App() {
           <Route path="/gallery" element={<VendorRoute><VendorGallery /></VendorRoute>} />
           <Route path="/vendor/catalog" element={<VendorRoute b2bOnly><VendorCatalog /></VendorRoute>} />
           <Route path="/vendor/upload" element={<VendorRoute b2bOnly><VendorUpload /></VendorRoute>} />
+          <Route path="/vendor/kiosk" element={<VendorRoute b2bOnly><KioskSettings /></VendorRoute>} />
           <Route path="/vendor/preview/:id" element={<VendorRoute b2bOnly><VendorTryon /></VendorRoute>} />
 
           {/* Customer Interface (Public) */}
@@ -98,6 +100,7 @@ export default function App() {
           <Route path="/try/:clientId/:productCode" element={<TryOnList />} />
 
           {/* A shop's standing screen: /kiosk/<Inventory clientId>?shop=<online shop slug>. */}
+          <Route path="/kiosk" element={<KioskPage />} />
           <Route path="/kiosk/:clientId" element={<KioskPage />} />
           <Route path="/looks" element={<LooksPage />} />
 

@@ -2,4 +2,5 @@
 export const B2B_LINKS = [
   { to: '/vendor/catalog', label: 'Catalog' },
   { to: '/vendor/upload', label: 'Upload' },
+  { to: '/vendor/kiosk', label: 'Kiosk' },
 ];

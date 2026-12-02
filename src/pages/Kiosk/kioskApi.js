@@ -110,6 +110,77 @@ export function like(clientId, productCode, variantCode, liked, proof) {
   post(`${INVENTORY_API_URL}/api/v1/public/tryon/${enc(clientId)}/${enc(productCode)}/liked`, { token: proof, liked, ...(variantCode ? { variant: variantCode } : {}) });
 }
 
+/* ── Kiosk access: checked by the TryOn2Buy backend, never on the device ── */
+
+async function ours(path, { method = 'GET', body, token } = {}) {
+  let res;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+  } catch { return { status: 0, body: {} }; }
+  return { status: res.status, body: await res.json().catch(() => ({})) };
+}
+
+/** Is a kiosk set up for this shop code? { shop } | { missing, message } | { offline } */
+export async function findKiosk(code) {
+  const r = await ours(`/api/kiosk/shop/${enc(code)}`);
+  if (r.status === 0) return { offline: true };
+  if (r.status === 404) return { missing: true, message: r.body?.message };
+  if (r.status >= 400) return { failed: true, message: r.body?.message || 'Please try again.' };
+  return { shop: r.body.shop };
+}
+
+/** Staff sign-in: { token, expiresAt, shop } | { wrong, message } | { locked, message } | { missing } | { offline } */
+export async function signIn(shopCode, pin) {
+  const r = await ours('/api/kiosk/session', { method: 'POST', body: { shopCode, pin } });
+  if (r.status === 0) return { offline: true };
+  if (r.status === 200) return r.body;
+  if (r.status === 423) return { locked: true, message: r.body?.message };
+  if (r.status === 401) return { wrong: true, message: r.body?.message };
+  if (r.status === 404) return { missing: true, message: r.body?.message };
+  return { failed: true, message: r.body?.message || 'Please try again.' };
+}
+
+export async function checkStaffPin(token, pin) {
+  const r = await ours('/api/kiosk/check-pin', { method: 'POST', body: { pin }, token });
+  if (r.status === 0) return { offline: true };
+  if (r.status === 200) return { ok: true };
+  if (r.status === 423) return { locked: true, message: r.body?.message };
+  if (r.status === 401 && r.body?.error === 'WRONG_PIN') return { wrong: true, message: r.body?.message };
+  if (r.status === 401) return { signedOut: true };
+  return { failed: true, message: r.body?.message || 'Please try again.' };
+}
+
+/** Still signed in? { ok } | { signedOut, expired } | { offline } (offline keeps the kiosk running) */
+export async function kioskStillOn(token) {
+  const r = await ours('/api/kiosk/me', { token });
+  if (r.status === 0 || r.status >= 500) return { offline: true };
+  if (r.status === 401) return { signedOut: true, expired: r.body?.error === 'KIOSK_EXPIRED' };
+  return { ok: true, shop: r.body?.shop };
+}
+
+export async function renewKiosk(token) {
+  const r = await ours('/api/kiosk/renew', { method: 'POST', token });
+  return r.status === 200 ? r.body : null;
+}
+
+/* ── The client's portal (signed in) ── */
+async function portal(path, method = 'GET', body) {
+  let res;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method, headers: { Authorization: `Bearer ${localStorage.getItem('vendor_token') || ''}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+  } catch { return { status: 0, body: {} }; }
+  return { status: res.status, body: await res.json().catch(() => ({})) };
+}
+export const kioskSettings = () => portal('/api/kiosk/settings');
+export const saveKioskSettings = (body) => portal('/api/kiosk/settings', 'PUT', body);
+export const signOutAllKiosks = () => portal('/api/kiosk/signout-all', 'POST');
+
 /** Removes the shopper's uploaded photo from our storage. Best effort: the screen is wiped either way. */
 export function forgetPhoto(url) {
   if (!url) return Promise.resolve();

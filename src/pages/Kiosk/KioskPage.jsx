@@ -17,7 +17,7 @@ import './kiosk.css';
  *
  * Privacy rule for the next shopper: nothing about a shopper is written to this device. Their photo,
  * picks, results and WhatsApp pass live in memory only and are wiped (and the uploaded photo removed
- * from our storage) when they finish, tap Delete, or walk away. Only the staff PIN is kept here.
+ * from our storage) when they finish, tap Delete, or walk away. Only the kiosk sign-in (a token, never the PIN) is kept here.
  */
 
 const MAX_PICKS = 4;
@@ -25,77 +25,127 @@ const AT_ONCE = 2;
 const MAX_TRIES = 8;           // try-ons per shopper, including "another colour"
 const IDLE_MS = 60_000;
 const STILL_THERE_S = 10;
-const pinKey = (clientId) => `t2b_kiosk_pin:${clientId}`;
-const readPin = (clientId) => { try { return localStorage.getItem(pinKey(clientId)) || ''; } catch { return ''; } };
-const writePin = (clientId, pin) => { try { if (pin) localStorage.setItem(pinKey(clientId), pin); else localStorage.removeItem(pinKey(clientId)); } catch { /* kept for this visit only */ } };
+const SESSION_KEY = 't2b_kiosk_session';
+const readSession = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; } };
+const writeSession = (s) => { try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch { /* this visit only */ } };
+const CHECK_EVERY_MS = 5 * 60_000;
 
 const fresh = () => ({ picks: [], photo: null, proof: null, tries: 0 });
 const keyOf = (p) => `${p.productCode}|${p.variantCode ?? ''}`;
 const titleCase = (s) => String(s || '').replace(/\b\w/g, c => c.toUpperCase());
 
+/**
+ * Who may run this screen is decided by the TryOn2Buy backend: the shop's owner sets a 6-digit PIN
+ * in their portal (Shop kiosk), staff type it here, and the server hands back a kiosk-only token.
+ * The device keeps that token and the shop code (so after a restart only the PIN is asked), never
+ * the PIN itself.
+ */
 export default function KioskPage() {
   const { clientId } = useParams();
-  const [search] = useSearchParams();
-  const slug = search.get('shop') || clientId;
-  const [pin, setPin] = useState(() => readPin(clientId));
-  if (!pin) return <KioskSetup clientId={clientId} slug={slug} onDone={(p) => { writePin(clientId, p); setPin(p); }} />;
-  return <Kiosk key={clientId} clientId={clientId} slug={slug} pin={pin} onPinCleared={() => { writePin(clientId, ''); setPin(''); }} />;
+  const [session, setSession] = useState(() => {
+    const s = readSession();
+    if (!s?.token || !s?.shop?.code) return null;
+    if (clientId && s.shop.code !== clientId) return null;            // a link for another shop
+    if (s.expiresAt && new Date(s.expiresAt) < new Date()) return null;
+    return s;
+  });
+  const signOut = useCallback(() => { const s = readSession(); writeSession(s?.shop ? { shop: s.shop } : null); setSession(null); }, []);
+
+  // A sign-out from the portal, a new PIN or an expired token lands here within minutes.
+  useEffect(() => {
+    if (!session?.token) return undefined;
+    let live = true;
+    const check = async () => {
+      const r = await api.kioskStillOn(session.token);
+      if (!live) return;
+      if (r.signedOut) { signOut(); return; }
+      if (r.ok && session.expiresAt && new Date(session.expiresAt) - Date.now() < 2 * 3600_000) {
+        const n = await api.renewKiosk(session.token);
+        if (n && live) { writeSession(n); setSession(n); }
+      }
+    };
+    check();
+    const t = setInterval(check, CHECK_EVERY_MS);
+    const wake = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', wake);
+    return () => { live = false; clearInterval(t); document.removeEventListener('visibilitychange', wake); };
+  }, [session?.token]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!session?.token) {
+    const remembered = readSession()?.shop;
+    const code = clientId || remembered?.code || '';
+    return <KioskSignIn code={code} onSignedIn={(s) => { writeSession(s); setSession(s); }} />;
+  }
+  return <Kiosk key={session.shop.code} clientId={session.shop.code} slug={session.shop.slug || session.shop.code} token={session.token} onSignOut={signOut} />;
 }
 
-/* ─────────────────────────── Staff setup ─────────────────────────── */
+/* ─────────────────────────── Staff sign-in ─────────────────────────── */
 
-function KioskSetup({ clientId, slug, onDone }) {
+function KioskSignIn({ code, onSignedIn }) {
   const [shop, setShop] = useState(null);
-  const [count, setCount] = useState(null);
   const [problem, setProblem] = useState(null);
-  const [first, setFirst] = useState('');
+  const [lockedMsg, setLockedMsg] = useState(null);
   const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+
   useEffect(() => {
+    if (!code) return undefined;
     let live = true;
-    Promise.all([api.shopInfo(slug), api.pieces(slug, { limit: 48 })])
-      .then(([s, p]) => { if (live) { setShop(s); setCount(p.items.length + (p.hasMore ? '+' : '')); } })
-      .catch((e) => { if (live) setProblem(e.message === 'offline' ? 'This screen is not online. Check the Wi-Fi and reload.' : 'We could not find this shop\'s pieces. Check the kiosk link from Scaleezy Inventory.'); });
+    api.findKiosk(code).then(r => {
+      if (!live) return;
+      if (r.shop) api.shopInfo(r.shop.slug).then(s => live && setShop(s)).catch(() => undefined);
+      else if (r.offline) setProblem('This screen is not online. Check the Wi-Fi, then try again.');
+      else setProblem(r.message || 'No kiosk is set up for this shop yet.');
+    });
     return () => { live = false; };
-  }, [slug]);
-  const type = (v) => {
-    setProblem(null);
-    if (v.length < 4) { setValue(v); return; }
-    if (!first) { setFirst(v); setValue(''); return; }
-    if (v === first) onDone(v);
-    else { setProblem('The two PINs did not match. Choose it again.'); setFirst(''); setValue(''); }
+  }, [code]);
+
+  const type = async (v) => {
+    setValue(v); setProblem(null);
+    if (v.length < 6 || busy) return;
+    setBusy(true);
+    const r = await api.signIn(code, v);
+    setBusy(false); setValue('');
+    if (r.token) { onSignedIn(r); return; }
+    if (r.locked) { setLockedMsg(r.message); return; }
+    setProblem(r.offline ? 'This screen is not online. Check the Wi-Fi, then try again.' : r.message || 'Please try again.');
   };
+
+  if (!code) {
+    return (
+      <div className="k-root k-setup">
+        <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="k-logo-plain" />
+        <p className="k-eyebrow">For the shop's staff</p>
+        <h1 className="k-h1 k-serif">Open your shop's kiosk link</h1>
+        <p className="k-sub">Sign in to TryOn2Buy on a laptop, go to Shop kiosk, and open the kiosk link (or scan its QR) on this screen. After that, this screen remembers your shop.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="k-root k-setup">
       <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="k-logo-plain" />
       <p className="k-eyebrow">For the shop's staff</p>
-      <h1 className="k-h1 k-serif">Set up this screen</h1>
+      <h1 className="k-h1 k-serif">{shop?.name || 'Shop kiosk'}</h1>
       <div className="k-setup-shop">
         <div>
-          <div className="k-label">Shop</div>
-          <div className="k-h3 k-serif">{shop?.name || (problem ? '—' : 'Finding your shop…')}</div>
-        </div>
-        <div>
-          <div className="k-label">Pieces to try on</div>
-          <div className="k-h3 k-serif">{count ?? '…'}</div>
-        </div>
-        <div>
           <div className="k-label">Shop code</div>
-          <div className="k-h3 k-mono">{clientId}</div>
+          <div className="k-h3 k-mono">{code}</div>
         </div>
       </div>
-      {problem && <p className="k-alert" role="alert">{problem}</p>}
-      <h2 className="k-h2 k-serif">{first ? 'Type the PIN again' : 'Choose a 4-digit staff PIN'}</h2>
-      <p className="k-sub">Staff use it to leave kiosk mode: hold the logo for 3 seconds. It is kept on this screen only.</p>
-      <Digits value={value} length={4} masked />
-      <NumberPad value={value} onChange={type} max={4} />
+      <h2 className="k-h2 k-serif">Type the kiosk PIN</h2>
+      <p className="k-sub">The 6-digit PIN your shop owner set in TryOn2Buy, under Shop kiosk.</p>
+      {lockedMsg ? <p className="k-alert" role="alert">{lockedMsg}</p> : problem && <p className="k-alert" role="alert">{problem}</p>}
+      <Digits value={value} length={6} masked />
+      <NumberPad value={value} onChange={type} max={6} disabled={busy || !!lockedMsg} />
+      {lockedMsg && <button type="button" className="k-btn k-quiet k-wide" onClick={() => setLockedMsg(null)}>Try again</button>}
     </div>
   );
 }
 
 /* ─────────────────────────── The kiosk ─────────────────────────── */
 
-function Kiosk({ clientId, slug, pin, onPinCleared }) {
+function Kiosk({ clientId, slug, token, onSignOut }) {
   const reduce = useReducedMotion();
   const [shop, setShop] = useState(null);
   const [catalogue, setCatalogue] = useState({ items: [], hasMore: false, page: 1, loading: true, error: null });
@@ -466,7 +516,7 @@ function Kiosk({ clientId, slug, pin, onPinCleared }) {
       </Sheet>
 
       <Sheet open={!!staffMenu} onClose={() => setStaffMenu(null)} reduce={reduce}>
-        {staffMenu === 'pin' && <StaffPin pin={pin} onOk={() => setStaffMenu('menu')} onCancel={() => setStaffMenu(null)} />}
+        {staffMenu === 'pin' && <StaffPin token={token} onOk={() => setStaffMenu('menu')} onCancel={() => setStaffMenu(null)} onSignedOut={() => { wipe(); onSignOut(); }} />}
         {staffMenu === 'menu' && (
           <>
             <p className="k-eyebrow">Staff</p>
@@ -475,7 +525,7 @@ function Kiosk({ clientId, slug, pin, onPinCleared }) {
               <button type="button" className="k-btn k-primary k-wide" onClick={() => setStaffMenu(null)}>Back to the kiosk</button>
               <button type="button" className="k-btn k-quiet k-wide" onClick={() => { wipe(); setScreen('home'); setStaffMenu(null); }}>Clear this shopper</button>
               <button type="button" className="k-btn k-quiet k-wide" onClick={() => { document.exitFullscreen?.().catch(() => undefined); setStaffMenu(null); }}>Leave fullscreen</button>
-              <button type="button" className="k-btn k-quiet k-wide" onClick={() => { wipe(); onPinCleared(); }}>Change the PIN</button>
+              <button type="button" className="k-btn k-quiet k-wide" onClick={() => { wipe(); onSignOut(); }}>Lock this screen</button>
             </div>
           </>
         )}
@@ -573,21 +623,27 @@ function NumberStep({ clientId, onProved, onCancel, pick }) {
   );
 }
 
-function StaffPin({ pin, onOk, onCancel }) {
+function StaffPin({ token, onOk, onCancel, onSignedOut }) {
   const [v, setV] = useState('');
-  const [wrong, setWrong] = useState(false);
-  const type = (x) => {
-    setWrong(false);
-    if (x.length < 4) { setV(x); return; }
-    if (x === pin) onOk(); else { setWrong(true); setV(''); }
+  const [said, setSaid] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const type = async (x) => {
+    setV(x); setSaid(null);
+    if (x.length < 6 || busy) return;
+    setBusy(true);
+    const r = await api.checkStaffPin(token, x);
+    setBusy(false); setV('');
+    if (r.ok) onOk();
+    else if (r.signedOut) onSignedOut();
+    else setSaid(r.offline ? 'This screen is not online. Try again in a moment.' : r.message || 'Please try again.');
   };
   return (
     <>
       <p className="k-eyebrow">Staff only</p>
-      <h2 className="k-h2 k-serif">Type the staff PIN</h2>
-      {wrong && <p className="k-alert" role="alert">That PIN is not right.</p>}
-      <Digits value={v} length={4} masked />
-      <NumberPad value={v} onChange={type} max={4} />
+      <h2 className="k-h2 k-serif">Type the kiosk PIN</h2>
+      {said && <p className="k-alert" role="alert">{said}</p>}
+      <Digits value={v} length={6} masked />
+      <NumberPad value={v} onChange={type} max={6} disabled={busy} />
       <button type="button" className="k-btn k-quiet k-wide" onClick={onCancel}>Cancel</button>
     </>
   );
