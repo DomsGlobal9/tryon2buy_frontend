@@ -6,7 +6,7 @@ import { API_URL } from '../../config';
 import { useNavigate } from 'react-router-dom';
 import { getVendorToken, clearVendorSession } from '../../utils/auth';
 import { categoryLabel } from '../../utils/categories';
-import { GridSkeleton } from '../../components/Skeleton';
+import { BrandLoader } from '../../components/RouteLoading';
 import { thumb } from '../../utils/thumb';
 import { useEscape } from '../../utils/useEscape';
 import AppBar, { BarButton, LogOut } from '../../components/ui/AppBar';
@@ -135,7 +135,7 @@ export default function VendorGallery() {
             </button>
           </div>
 
-          <div className="-mb-4"><Tabs id="vg" value={tab} onChange={setTab} items={[['mine', `My looks (${mine.length})`], ...(demo.length ? [['demo', `Demo looks (${demo.length})`]] : [])]} /></div>
+          <div className="-mb-4"><Tabs id="vg" value={tab} onChange={setTab} items={[['mine', loading ? 'My looks' : `My looks (${mine.length})`], ...(demo.length ? [['demo', `Demo looks (${demo.length})`]] : [])]} /></div>
 
         </div>
       </div>
@@ -144,7 +144,7 @@ export default function VendorGallery() {
         <TypeFilter className="mb-5" types={TYPES} value={type} onChange={setType} />
 
         {loading ? (
-          <div className="flex justify-center"><GridSkeleton /></div>
+          <BrandLoader lines={['Bringing your looks…', 'Pressing the pleats…', 'Pinning the drape…']} />
         ) : loadFailed ? (
           <div className="py-20 text-center">
             <p className="text-[14px] text-muted">Your gallery could not be loaded just now.</p>

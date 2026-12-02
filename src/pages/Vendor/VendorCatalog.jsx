@@ -6,7 +6,7 @@ import { API_URL } from '../../config';
 import VendorProfileModal from '../../components/VendorProfileModal';
 import { expireVendorSession, loginPath } from '../../utils/auth';
 import { categoryLabel } from '../../utils/categories';
-import { GridSkeleton } from '../../components/Skeleton';
+import { BrandLoader } from '../../components/RouteLoading';
 import { thumb } from '../../utils/thumb';
 import AppBar, { BarButton, LogOut } from '../../components/ui/AppBar';
 import Dialog from '../../components/ui/Dialog';
@@ -124,7 +124,7 @@ const VendorCatalog = () => {
       </div>
 
       <main className="flex-1 px-4 md:px-6 py-5">
-        {loading && <GridSkeleton />}
+        {loading && <BrandLoader lines={['Bringing your catalog…', 'Pressing the pleats…', 'Pinning the drape…']} />}
 
         {!loading && loadFailed && (
           <div className="max-w-md mx-auto text-center py-16">

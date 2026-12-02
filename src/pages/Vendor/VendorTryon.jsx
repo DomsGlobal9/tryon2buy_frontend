@@ -12,7 +12,7 @@ import { newClientRequestId, recoverGeneration, userFacingMessage } from '../../
 import { swipeable } from '../../utils/swipe';
 import { createPhotoDock, SHARED_RETENTION_MS, SHARED_GARMENT_LIMIT } from '../../utils/photoDock';
 import { getVendorToken, clearVendorSession, authProblem, homePath } from '../../utils/auth';
-import { PageSkeleton } from '../../components/Skeleton';
+import { BrandLoader } from '../../components/RouteLoading';
 import { categoryLabel } from '../../utils/categories';
 import AppBar, { BarButton } from '../../components/ui/AppBar';
 import { B2B_LINKS } from '../../components/ui/b2bLinks';
@@ -826,7 +826,7 @@ export default function VendorTryon() {
   };
 
   if (loading || loadedFor !== id) {
-    return <PageSkeleton />;
+    return <BrandLoader full lines={['Bringing the outfit…', 'Pressing the pleats…', 'Pinning the drape…']} />;
   }
 
   /**

@@ -15,7 +15,7 @@ import ErrorScreen, { NETWORK_PROBLEM } from '../../components/ErrorScreen';
 import { uploadSelfie } from '../../utils/imageUpload';
 import { categoryLabel } from '../../utils/categories';
 import { getVendorToken, clearVendorSession, isGuestMode, getGuestDeviceId, authProblem } from '../../utils/auth';
-import { PageSkeleton } from '../../components/Skeleton';
+import { BrandLoader } from '../../components/RouteLoading';
 import { useIsTouchDevice } from '../../utils/device';
 import HowItWorks from '../../components/ui/HowItWorks';
 
@@ -618,7 +618,7 @@ export default function CustomerTryon() {
   };
 
   if (loading) {
-    return <PageSkeleton />;
+    return <BrandLoader full lines={['Bringing the outfit…', 'Pressing the pleats…', 'Pinning the drape…']} />;
   }
 
   if (error || !sourceGeneration) {

@@ -7,6 +7,7 @@ import Dialog from '../../components/ui/Dialog';
 import { B2B_LINKS } from '../../components/ui/b2bLinks';
 import { expireVendorSession, loginPath } from '../../utils/auth';
 import KioskQr from '../Kiosk/KioskQr';
+import { BrandLoader } from '../../components/RouteLoading';
 import { kioskSettings, saveKioskSettings, signOutAllKiosks, linkKiosk } from '../Kiosk/kioskApi';
 import HowItWorks from '../../components/ui/HowItWorks';
 
@@ -106,7 +107,7 @@ export default function KioskSettings() {
         <p className="text-[14px] text-muted mt-2 max-w-[560px]">Shoppers pick up to four of your pieces, take one photo, and see themselves in all of them. Staff unlock the screen with the PIN you set here.</p>
 
         {state.loading ? (
-          <div className="mt-8 h-64 rounded-xl bg-white border border-line animate-pulse" />
+          <BrandLoader lines={['Opening your kiosk…', 'Pinning the drape…']} />
         ) : state.failed ? (
           <div className="mt-8 rounded-xl bg-white border border-line p-6">
             <p className="text-[14px]">The kiosk settings could not be loaded.</p>

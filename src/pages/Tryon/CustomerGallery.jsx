@@ -5,7 +5,7 @@ import { API_URL } from '../../config';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Copy, Check } from 'lucide-react';
 import ErrorScreen, { NETWORK_PROBLEM } from '../../components/ErrorScreen';
-import { GridSkeleton } from '../../components/Skeleton';
+import { BrandLoader } from '../../components/RouteLoading';
 import { thumb } from '../../utils/thumb';
 import { userFacingError } from '../../utils/generationRecovery';
 import { categoryLabel } from '../../utils/categories';
@@ -75,7 +75,7 @@ export default function CustomerGallery() {
         )}
 
         {loading ? (
-          <div className="mt-6"><GridSkeleton /></div>
+          <BrandLoader lines={['Opening the shop…', 'Pressing the pleats…', 'Pinning the drape…']} />
         ) : shown.length === 0 ? (
           <div className="mt-16 text-center">
             <p className="font-serif text-[22px]">Nothing here yet</p>
