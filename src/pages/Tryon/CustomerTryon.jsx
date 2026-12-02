@@ -3,6 +3,7 @@ import { API_URL } from '../../config';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, Upload, Lock, Camera, X } from 'lucide-react';
 import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
+import { ResultReveal } from '../../components/ui/motionKit';
 import VendorLimitModal from '../../components/VendorLimitModal';
 import { saveToHistory, getActiveImage, deactivateActiveImage, clearAllHistory, subscribeToImageEvents, EVENTS, saveTryonResult, getTryonResultsBySelfie, deleteTryonResult, updateTryonResult, pingSelfieActivity } from '../../utils/imageStore';
 import { swipeable } from '../../utils/swipe';
@@ -23,7 +24,7 @@ import { useIsTouchDevice } from '../../utils/device';
 const GENERATION_REQUEST_TIMEOUT_MS = 120000;
 
 
-// Display-only â€” no prompts or raw image logic here.
+// Display-only — no prompts or raw image logic here.
 // The backend resolves everything from prompts.js using these IDs.
 /**
  * The backgrounds offered in the Change Background panel.
@@ -752,7 +753,7 @@ export default function CustomerTryon() {
               )}
               {tryonState === 'generated' && (
                 <div {...carouselSwipe} className="absolute inset-0">
-                  <img src={displayResultUrl} alt="You in this look" className={`w-full h-full object-cover transition-opacity duration-500 ${busy ? 'opacity-40' : ''}`} />
+                  <ResultReveal src={displayResultUrl} alt="You in this look" dim={busy} className="w-full h-full object-cover" />
                 </div>
               )}
               {(tryonState === 'generating' || busy) && (

@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
+const SilkCanvas = lazy(() => import('../../components/ui/SilkCanvas'));
 import { API_URL } from '../../config';
 import { Upload, Check, RefreshCw, X, Camera } from 'lucide-react';
 import { newClientRequestId, recoverGeneration, userFacingMessage, userFacingError } from '../../utils/generationRecovery';
@@ -9,6 +10,7 @@ const GENERATION_REQUEST_TIMEOUT_MS = 120000;
 
 import { useNavigate } from 'react-router-dom';
 import SafeLottie, { LOTTIE_GENERATING } from '../../components/ui/SafeLottie';
+import { ResultReveal } from '../../components/ui/motionKit';
 import VendorLimitModal from '../../components/VendorLimitModal';
 import VendorUpgradeModal from '../../components/VendorUpgradeModal';
 import SampleWorkspaceModal from '../../components/SampleWorkspaceModal';
@@ -638,7 +640,7 @@ export default function TryonWorkspace({ onExit }) {
             </div>
           )}
         </div>
-        <span className="text-[12px] text-ink">{slot.label}{!slot.required && <span className="text-muted"> Â· optional</span>}</span>
+        <span className="text-[12px] text-ink">{slot.label}{!slot.required && <span className="text-muted"> · optional</span>}</span>
       </div>
     );
   };
@@ -729,16 +731,21 @@ export default function TryonWorkspace({ onExit }) {
         <main ref={previewRef} className="flex-1 min-w-0 min-h-[520px] md:min-h-0 flex flex-col">
           <div className="flex-1 min-h-0 flex items-center justify-center p-4 md:p-6">
             <div className="relative h-full max-h-[78vh] md:max-h-none aspect-[3/4] max-w-full rounded-lg overflow-hidden bg-[#ece4d8]">
-              {stageImage && (
-                <motion.img key={stageImage} src={stageImage} alt={tryonState === 'generated' ? 'Try-on result' : 'Selected model'}
+              {stageImage && tryonState === 'generated' && (
+                <ResultReveal src={stageImage} alt="Try-on result" className="w-full h-full object-cover" />
+              )}
+              {stageImage && tryonState !== 'generated' && (
+                <motion.img key={stageImage} src={stageImage} alt="Selected model"
                   initial={{ opacity: 0 }} animate={{ opacity: tryonState === 'generating' ? 0.35 : 1 }} transition={{ duration: 0.4 }}
                   className="w-full h-full object-cover" />
               )}
               {tryonState === 'generating' && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/40">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+                  <div className="absolute inset-0 opacity-80"><Suspense fallback={null}><SilkCanvas /></Suspense></div>
+                  <div className="absolute inset-0 bg-white/25" />
                   <SafeLottie src={LOTTIE_GENERATING} size={180} />
-                  <div className="w-48 h-1 rounded-full bg-white/70 overflow-hidden"><div className="h-full bg-ink transition-all duration-500" style={{ width: `${Math.max(4, progress)}%` }} /></div>
-                  <span className="text-[13px] text-ink font-medium">Fitting the outfit, about 30 seconds</span>
+                  <div className="relative w-48 h-1 rounded-full bg-white/70 overflow-hidden"><div className="h-full bg-ink transition-all duration-500" style={{ width: `${Math.max(4, progress)}%` }} /></div>
+                  <span className="relative text-[13px] text-ink font-medium">Fitting the outfit, about 30 seconds</span>
                 </div>
               )}
               {tryonState !== 'generating' && (

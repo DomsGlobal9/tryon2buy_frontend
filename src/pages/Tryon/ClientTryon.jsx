@@ -16,7 +16,7 @@ import { resolveBackTarget } from '../../utils/backTarget';
 import ShopperNumberGate, { heldShopProof, dropShopProof } from '../../components/ShopperNumberGate';
 
 
-// Display-only Ã¢â‚¬â€ no prompts or raw image logic here.
+// Display-only — no prompts or raw image logic here.
 // The backend resolves everything from prompts.js using these IDs.
 
 
@@ -195,7 +195,7 @@ export default function ClientTryon() {
           resultImageUrl: null,
           // The colour named, when the scan landed on one, so the page says which saree this is
           // rather than leaving a shopper to wonder if they scanned the right tag.
-          dressName: garment.colourName ? `${garment.title} Ã¢â‚¬â€ ${garment.colourName}` : garment.title,
+          dressName: garment.colourName ? `${garment.title} — ${garment.colourName}` : garment.title,
           category: garment.category
         });
         setLoading(false);
@@ -687,7 +687,7 @@ export default function ClientTryon() {
                     setSourceGeneration(prev => ({
                       ...(prev || {}),
                       garmentImageUrl: c.imageUrl,
-                      dressName: c.colourName ? `${garmentTitle} Ã¢â‚¬â€ ${c.colourName}` : garmentTitle
+                      dressName: c.colourName ? `${garmentTitle} — ${c.colourName}` : garmentTitle
                     }));
                   }}
                   title={c.colourName || c.variantCode}
@@ -836,7 +836,7 @@ export default function ClientTryon() {
                     >
                       <FolderOpen className="w-4 h-4" /> <span className="lg:hidden">Choose from gallery</span><span className="hidden lg:inline">Choose a photo</span>
                     </button>
-                    <p className="text-muted text-[12px] mt-1"><span className="hidden lg:inline">or drag one here Ã‚Â· </span>PNG or JPG, any size</p>
+                    <p className="text-muted text-[12px] mt-1"><span className="hidden lg:inline">or drag one here · </span>PNG or JPG, any size</p>
                   </div>
                 )}
               </div>

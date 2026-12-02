@@ -3,6 +3,7 @@ import { API_URL } from '../../config';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Upload, Camera, X, Shirt } from 'lucide-react';
 import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
+import { ResultReveal } from '../../components/ui/motionKit';
 import VendorLimitModal from '../../components/VendorLimitModal';
 import VendorUpgradeModal from '../../components/VendorUpgradeModal';
 import ImageHistoryDock from '../../components/ImageHistoryDock';
@@ -23,7 +24,7 @@ import { useIsTouchDevice } from '../../utils/device';
 const GENERATION_REQUEST_TIMEOUT_MS = 120000;
 
 
-// Display-only â€” no prompts or raw image logic here.
+// Display-only — no prompts or raw image logic here.
 // The backend resolves everything from prompts.js using these IDs.
 /**
  * The backgrounds offered in the Change Background panel.
@@ -953,7 +954,7 @@ export default function VendorTryon() {
             <div className="relative h-full max-h-[72vh] lg:max-h-none aspect-[3/4] max-w-full rounded-lg overflow-hidden bg-[#ece4d8]">
               {tryonState === 'generated' ? (
                 <div {...carouselSwipe} className="absolute inset-0">
-                  <img src={displayResultUrl} alt="Try-on" className={`w-full h-full object-cover transition-opacity duration-500 ${(isChangingBackground || isModifying) ? 'opacity-40' : ''}`} />
+                  <ResultReveal src={displayResultUrl} alt="Try-on" dim={isChangingBackground || isModifying} className="w-full h-full object-cover" />
                 </div>
               ) : (
                 <img src={drapedDressUrl} alt="The outfit" className={`w-full h-full object-cover ${tryonState === 'generating' ? 'opacity-40' : ''}`} />

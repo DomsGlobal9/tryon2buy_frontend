@@ -1,8 +1,9 @@
+import { motion } from 'framer-motion';
+import { RiseIn, Tabs, Lightbox } from '../../components/ui/motionKit';
 import TypeFilter from '../../components/ui/TypeFilter';
 import { useState, useEffect, useMemo } from 'react';
 import { API_URL } from '../../config';
 import { useNavigate } from 'react-router-dom';
-import { X } from 'lucide-react';
 import { getVendorToken, clearVendorSession } from '../../utils/auth';
 import { categoryLabel } from '../../utils/categories';
 import { GridSkeleton } from '../../components/Skeleton';
@@ -132,14 +133,8 @@ export default function VendorGallery() {
             </button>
           </div>
 
-          <div className="flex items-center gap-5 -mb-4">
-            {[['mine', `My looks (${mine.length})`], ['demo', `Demo looks (${demo.length})`]].map(([key, label]) => (
-              <button key={key} type="button" onClick={() => setTab(key)}
-                className={`pb-3 text-[14px] font-medium border-b-2 -mb-px transition-colors ${tab === key ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <div className="-mb-4"><Tabs id="vg" value={tab} onChange={setTab} items={[['mine', `My looks (${mine.length})`], ['demo', `Demo looks (${demo.length})`]]} /></div>
+
         </div>
       </div>
 
@@ -164,10 +159,10 @@ export default function VendorGallery() {
           </div>
         ) : (
           <div className="grid gap-x-4 gap-y-6" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
-            {list.map((gen) => (
-              <article key={gen.id} className="min-w-0">
+            {list.map((gen, i) => (
+              <RiseIn key={gen.id} index={i} className="min-w-0">
                 <button type="button" onClick={() => setPreviewGen(gen)} className="block w-full" aria-label="View full size">
-                  <img src={thumb(gen.resultImageUrl || gen.garmentImageUrl, 480)} alt={categoryLabel(gen.category) || 'Look'} loading="lazy"
+                  <motion.img layoutId={`look-${gen.id}`} src={thumb(gen.resultImageUrl || gen.garmentImageUrl, 480)} alt={categoryLabel(gen.category) || 'Look'} loading="lazy"
                     className="w-full aspect-[3/4] object-cover rounded-lg bg-soft hover:opacity-90 transition-opacity" />
                 </button>
                 <div className="mt-2 flex items-start justify-between gap-2">
@@ -183,29 +178,22 @@ export default function VendorGallery() {
                   className="mt-2 w-full h-9 rounded-lg border border-line bg-white text-[13px] font-medium hover:border-ink transition-colors">
                   Try it on
                 </button>
-              </article>
+              </RiseIn>
             ))}
           </div>
         )}
       </main>
 
       {/* Full-size view; delete lives here, and only for this account's own looks. */}
-      {previewGen && (
-        <div role="dialog" aria-modal="true" aria-label="Look" className="fixed inset-0 z-[60] bg-ink/90 flex flex-col items-center justify-center gap-4 p-4 sm:p-10" onClick={() => setPreviewGen(null)}>
-          <button aria-label="Close" className="absolute top-4 right-4 size-10 grid place-items-center rounded-full text-white/70 hover:text-white hover:bg-white/10"
-            onClick={(e) => { e.stopPropagation(); setPreviewGen(null); }}>
-            <X className="w-6 h-6" />
-          </button>
-          <img src={previewGen.resultImageUrl || previewGen.garmentImageUrl} alt="Full size" className="max-w-full max-h-[78vh] object-contain rounded" onClick={(e) => e.stopPropagation()} />
-          <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={() => navigate(`/tryon/${previewGen.id}`, { state: { fromVendorGallery: true } })} className="h-10 px-4 rounded-lg bg-white text-ink text-[13.5px] font-medium">Try it on</button>
-            <button type="button" onClick={() => copyLink(previewGen.id)} className="h-10 px-4 rounded-lg border border-white/40 text-white text-[13.5px] font-medium">{copiedId === previewGen.id ? 'Copied' : 'Copy link'}</button>
-            {isMine(previewGen) && (
-              <button type="button" onClick={() => { setToDelete(previewGen); setPreviewGen(null); }} className="h-10 px-4 rounded-lg text-white/70 hover:text-white text-[13.5px]">Delete</button>
-            )}
-          </div>
-        </div>
-      )}
+      <Lightbox open={!!previewGen} layoutId={previewGen ? `look-${previewGen.id}` : undefined}
+        src={previewGen ? (previewGen.resultImageUrl || previewGen.garmentImageUrl) : ''} onClose={() => setPreviewGen(null)}
+        actions={previewGen && (<>
+          <button type="button" onClick={() => navigate(`/tryon/${previewGen.id}`, { state: { fromVendorGallery: true } })} className="h-10 px-4 rounded-lg bg-white text-ink text-[13.5px] font-medium">Try it on</button>
+          <button type="button" onClick={() => copyLink(previewGen.id)} className="h-10 px-4 rounded-lg border border-white/40 text-white text-[13.5px] font-medium">{copiedId === previewGen.id ? 'Copied' : 'Copy link'}</button>
+          {isMine(previewGen) && (
+            <button type="button" onClick={() => { setToDelete(previewGen); setPreviewGen(null); }} className="h-10 px-4 rounded-lg text-white/70 hover:text-white text-[13.5px]">Delete</button>
+          )}
+        </>)} />
 
       <Dialog open={!!toDelete} onClose={() => !deleting && setToDelete(null)} title="Delete this look?"
         footer={<>

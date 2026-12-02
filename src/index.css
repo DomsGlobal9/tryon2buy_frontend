@@ -52,3 +52,11 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #9ca3af;
 }
+
+/* In-app press feedback: only on pages that carry the app bar (never the landing or sign-in). */
+body:has(header[data-appbar]) button:not(:disabled) { transition: transform .18s cubic-bezier(.34,1.56,.64,1), background-color .15s, color .15s, border-color .15s, opacity .15s; }
+body:has(header[data-appbar]) button:not(:disabled):active { transform: scale(.965); }
+@media (prefers-reduced-motion: reduce) {
+  body:has(header[data-appbar]) button:not(:disabled):active { transform: none; }
+  body:has(header[data-appbar]) *, body:has(header[data-appbar]) *::before, body:has(header[data-appbar]) *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}

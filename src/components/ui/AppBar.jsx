@@ -9,7 +9,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 export default function AppBar({ links = [], right = null, homeTo = '/' }) {
   const navigate = useNavigate();
   return (
-    <header className="h-14 shrink-0 bg-white border-b border-line flex items-center gap-3 md:gap-6 px-3 md:px-6 z-30">
+    <header data-appbar className="h-14 shrink-0 bg-white border-b border-line flex items-center gap-3 md:gap-6 px-3 md:px-6 z-30">
       <button type="button" onClick={() => navigate(homeTo)} className="shrink-0" aria-label="TryOn2Buy home">
         <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="h-6 md:h-9 object-contain" />
       </button>

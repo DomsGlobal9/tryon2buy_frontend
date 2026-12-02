@@ -1,3 +1,4 @@
+import { RiseIn } from '../../components/ui/motionKit';
 import TypeFilter from '../../components/ui/TypeFilter';
 import React, { useState, useEffect, useMemo } from 'react';
 import { API_URL } from '../../config';
@@ -79,11 +80,11 @@ export default function CustomerGallery() {
           </div>
         ) : (
           <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-6 md:gap-x-5 md:gap-y-8">
-            {shown.map((gen) => {
+            {shown.map((gen, i) => {
               const name = gen.title || categoryLabel(gen.category) || 'This look';
               const tryOn = () => navigate(`/tryon/${gen.id}`, { state: { fromGallery: true } });
               return (
-                <article key={gen.id} className="flex flex-col">
+                <RiseIn key={gen.id} index={i} className="flex flex-col">
                   <button type="button" onClick={tryOn} aria-label={`Try on ${name}`} className="block rounded-lg overflow-hidden bg-soft">
                     <img src={thumb(gen.resultImageUrl || gen.garmentImageUrl, 480)} alt={name} loading="lazy"
                       className="w-full aspect-[3/4] object-cover transition-transform duration-500 hover:scale-[1.03]" />
@@ -101,7 +102,7 @@ export default function CustomerGallery() {
                       {copiedId === gen.id ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                     </button>
                   </div>
-                </article>
+                </RiseIn>
               );
             })}
           </div>
