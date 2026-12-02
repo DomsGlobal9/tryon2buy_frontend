@@ -17,6 +17,7 @@ import { categoryLabel } from '../../utils/categories';
 import { getVendorToken, clearVendorSession, isGuestMode, getGuestDeviceId, authProblem } from '../../utils/auth';
 import { PageSkeleton } from '../../components/Skeleton';
 import { useIsTouchDevice } from '../../utils/device';
+import HowItWorks from '../../components/ui/HowItWorks';
 
 // How long to hold the synchronous request open before falling back to polling. Generous
 // enough for a normal generation to answer directly, short enough that we stop waiting on a
@@ -724,6 +725,7 @@ export default function CustomerTryon() {
         </button>
         <span className="flex-1" />
         <span className="hidden sm:inline text-[13px] text-muted">Personal fitting</span>
+        <HowItWorks page="shopper" />
       </header>
 
       <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">

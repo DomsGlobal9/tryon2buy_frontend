@@ -7,9 +7,10 @@ import { uploadSelfie } from '../../utils/imageUpload';
 import { userFacingMessage } from '../../utils/generationRecovery';
 import { expireVendorSession, loginPath } from '../../utils/auth';
 import { categoryLabel } from '../../utils/categories';
-import AppBar, { BarButton } from '../../components/ui/AppBar';
+import AppBar, { BarButton, LogOut } from '../../components/ui/AppBar';
 import { useIsTouchDevice } from '../../utils/device';
 import { B2B_LINKS } from '../../components/ui/b2bLinks';
+import HowItWorks from '../../components/ui/HowItWorks';
 
 const CATEGORY_SLOTS = {
   SAREE: [
@@ -323,10 +324,10 @@ const VendorUpload = () => {
 
   return (
     <div className="h-[100dvh] flex flex-col bg-paper font-sans text-ink">
-      <AppBar homeTo="/vendor/catalog" links={B2B_LINKS}
+      <AppBar homeTo="/vendor/catalog" back="/vendor/catalog" links={B2B_LINKS}
         right={<>
-          <span className="hidden md:inline"><BarButton onClick={() => setIsProfileModalOpen(true)}>Business profile</BarButton></span>
-          <BarButton onClick={handleLogout}>Sign out</BarButton>
+          <HowItWorks page="upload" /><BarButton onClick={() => setIsProfileModalOpen(true)}><span className="md:hidden">Profile</span><span className="hidden md:inline">Business profile</span></BarButton>
+          <BarButton icon={LogOut} onClick={handleLogout}>Sign out</BarButton>
         </>} />
 
       <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">

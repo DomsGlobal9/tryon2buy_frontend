@@ -9,6 +9,7 @@ import { GridSkeleton } from '../../components/Skeleton';
 import { thumb } from '../../utils/thumb';
 import { userFacingError } from '../../utils/generationRecovery';
 import { categoryLabel } from '../../utils/categories';
+import HowItWorks from '../../components/ui/HowItWorks';
 
 const TYPES = ['SAREE', 'LEHANGA', 'ANARKALI', 'KURTHI', 'SHARARA'];
 
@@ -61,6 +62,8 @@ export default function CustomerGallery() {
         <button type="button" onClick={() => navigate('/')} aria-label="TryOn2Buy home">
           <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="h-6 md:h-9 object-contain" />
         </button>
+        <span className="flex-1" />
+        <HowItWorks page="shop" />
       </header>
 
       <main className="w-full max-w-[1120px] mx-auto px-4 md:px-6 py-6 md:py-10">
@@ -85,7 +88,7 @@ export default function CustomerGallery() {
               const tryOn = () => navigate(`/tryon/${gen.id}`, { state: { fromGallery: true } });
               return (
                 <RiseIn key={gen.id} index={i} className="flex flex-col">
-                  <button type="button" onClick={tryOn} aria-label={`Try on ${name}`} className="block rounded-lg overflow-hidden bg-soft">
+                  <button type="button" onClick={tryOn} aria-label={`Try on ${name}`} className="block rounded-lg overflow-hidden shimmer">
                     <img src={thumb(gen.resultImageUrl || gen.garmentImageUrl, 480)} alt={name} loading="lazy"
                       className="w-full aspect-[3/4] object-cover transition-transform duration-500 hover:scale-[1.03]" />
                   </button>

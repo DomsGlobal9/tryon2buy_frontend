@@ -9,8 +9,9 @@ import { categoryLabel } from '../../utils/categories';
 import { GridSkeleton } from '../../components/Skeleton';
 import { thumb } from '../../utils/thumb';
 import { useEscape } from '../../utils/useEscape';
-import AppBar, { BarButton } from '../../components/ui/AppBar';
+import AppBar, { BarButton, LogOut } from '../../components/ui/AppBar';
 import Dialog from '../../components/ui/Dialog';
+import HowItWorks from '../../components/ui/HowItWorks';
 
 // Must match the hardcoded vendor ID in backend/index.js
 const DEFAULT_VENDOR_ID = 'feb21067-a3ee-4020-b388-16d3a37a29ce';
@@ -116,8 +117,9 @@ export default function VendorGallery() {
     <div className="min-h-[100dvh] flex flex-col bg-paper font-sans text-ink antialiased">
       <AppBar
         homeTo="/"
+        back="/workspace"
         links={[{ to: '/workspace', label: 'Studio' }, { to: '/gallery', label: 'Gallery' }]}
-        right={<BarButton onClick={signOut}>Sign out</BarButton>}
+        right={<><HowItWorks page="gallery" /><BarButton icon={LogOut} onClick={signOut}>Sign out</BarButton></>}
       />
 
       <div className="bg-white border-b border-line">
@@ -163,7 +165,7 @@ export default function VendorGallery() {
               <RiseIn key={gen.id} index={i} className="min-w-0">
                 <button type="button" onClick={() => setPreviewGen(gen)} className="block w-full" aria-label="View full size">
                   <motion.img layoutId={`look-${gen.id}`} src={thumb(gen.resultImageUrl || gen.garmentImageUrl, 480)} alt={categoryLabel(gen.category) || 'Look'} loading="lazy"
-                    className="w-full aspect-[3/4] object-cover rounded-lg bg-soft hover:opacity-90 transition-opacity" />
+                    className="w-full aspect-[3/4] object-cover rounded-lg shimmer hover:opacity-90 transition-opacity" />
                 </button>
                 <div className="mt-2 flex items-start justify-between gap-2">
                   <div className="min-w-0">

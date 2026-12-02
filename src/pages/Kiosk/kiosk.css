@@ -233,3 +233,6 @@
 .k-notes li { display: flex; gap: calc(16 * var(--u)); align-items: baseline; font-size: calc(24 * var(--u)); }
 .k-notes-title { flex: 0 1 auto; max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .k-notes .k-q-line { margin: 0; }
+
+/* Loading tiles: same shape as a piece, with the shimmer light passing over. */
+.k-skel { aspect-ratio: 3 / 4; border-radius: 14px; list-style: none; }

@@ -8,9 +8,10 @@ import { expireVendorSession, loginPath } from '../../utils/auth';
 import { categoryLabel } from '../../utils/categories';
 import { GridSkeleton } from '../../components/Skeleton';
 import { thumb } from '../../utils/thumb';
-import AppBar, { BarButton } from '../../components/ui/AppBar';
+import AppBar, { BarButton, LogOut } from '../../components/ui/AppBar';
 import Dialog from '../../components/ui/Dialog';
 import { B2B_LINKS } from '../../components/ui/b2bLinks';
+import HowItWorks from '../../components/ui/HowItWorks';
 
 const VendorCatalog = () => {
   const navigate = useNavigate();
@@ -101,11 +102,11 @@ const VendorCatalog = () => {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-paper font-sans text-ink">
       <AppBar
-        homeTo="/vendor/catalog"
+        homeTo="/vendor/catalog"        back="/"
         links={B2B_LINKS}
         right={<>
-          <span className="hidden md:inline"><BarButton onClick={() => setIsProfileModalOpen(true)}>Business profile</BarButton></span>
-          <BarButton onClick={handleLogout}>Sign out</BarButton>
+          <HowItWorks page="catalog" /><BarButton onClick={() => setIsProfileModalOpen(true)}><span className="md:hidden">Profile</span><span className="hidden md:inline">Business profile</span></BarButton>
+          <BarButton icon={LogOut} onClick={handleLogout}>Sign out</BarButton>
         </>}
       />
 
@@ -154,7 +155,7 @@ const VendorCatalog = () => {
               const imageUrl = product.primaryAsset?.imageUrl;
               return (
                 <article key={product.id} className="group">
-                  <button type="button" onClick={() => setPreviewProduct(product)} className="block w-full aspect-[3/4] rounded-lg overflow-hidden bg-soft" aria-label={`View ${product.title}`}>
+                  <button type="button" onClick={() => setPreviewProduct(product)} className="block w-full aspect-[3/4] rounded-lg overflow-hidden shimmer" aria-label={`View ${product.title}`}>
                     {imageUrl && <img src={thumb(imageUrl, 480)} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300" />}
                   </button>
                   <div className="mt-2 flex items-start justify-between gap-2">

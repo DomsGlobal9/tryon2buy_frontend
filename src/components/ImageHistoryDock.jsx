@@ -5,6 +5,7 @@ import ConfirmDialog from './ConfirmDialog';
 import { useEscape } from '../utils/useEscape';
 import ThumbWithFallback from './ThumbWithFallback';
 import { createPhotoDock, toPreview } from '../utils/photoDock';
+import HowItWorks from './ui/HowItWorks';
 
 /** How often a shared dock asks the server what the other devices have been doing. */
 const SHARED_POLL_MS = 10000;
@@ -411,7 +412,7 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
         <section id="history-dock-inline" className="px-5 py-4 border-b border-line">
           <div className="flex items-baseline justify-between mb-1">
             <h3 className="text-[13px] font-semibold">Customer photos</h3>
-            <span className="text-[12px] text-muted tabular-nums">{inactiveHistory.length}</span>
+            <span className="flex items-center gap-1"><span className="text-[12px] text-muted tabular-nums">{inactiveHistory.length}</span><HowItWorks page="dock" compact className="!h-7" /></span>
           </div>
           <p className="text-[12px] text-muted mb-3">On every device of this account, kept 20 minutes after last use.</p>
           {photoGrid('grid-cols-2')}
@@ -506,6 +507,8 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
               <div className="md:hidden mx-auto mt-2 h-1 w-10 rounded-full bg-line" aria-hidden="true" />
               <div className="flex items-center justify-between px-5 pt-3 md:pt-4 pb-2">
                 <h3 className="font-serif text-[22px] leading-tight text-ink">{showTabs ? 'Photos & outfits' : 'Recent photos'}</h3>
+                <span className="flex-1" />
+                <HowItWorks page="dock" compact />
                 <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Close" className="size-9 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-paper">
                   <X className="w-5 h-5" />
                 </button>

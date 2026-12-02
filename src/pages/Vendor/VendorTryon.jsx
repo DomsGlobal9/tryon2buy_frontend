@@ -17,6 +17,7 @@ import { categoryLabel } from '../../utils/categories';
 import AppBar, { BarButton } from '../../components/ui/AppBar';
 import { B2B_LINKS } from '../../components/ui/b2bLinks';
 import { useIsTouchDevice } from '../../utils/device';
+import HowItWorks from '../../components/ui/HowItWorks';
 
 // How long to hold the synchronous request open before falling back to polling. Generous
 // enough for a normal generation to answer directly, short enough that we stop waiting on a
@@ -931,8 +932,7 @@ export default function VendorTryon() {
 
   return (
     <div className="h-[100dvh] flex flex-col bg-paper font-sans text-ink antialiased">
-      <AppBar homeTo={homePath()} links={B2B_LINKS}
-        right={<span className="hidden md:inline"><BarButton onClick={handleBack}>Back</BarButton></span>} />
+      <AppBar homeTo={homePath()} back={homePath()} links={B2B_LINKS} right={<HowItWorks page="fitting" />} />
 
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
         <aside className="lg:w-[360px] shrink-0 bg-white lg:border-r border-line lg:overflow-y-auto">

@@ -25,6 +25,15 @@
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
+/* Loading: a soft light passing over warm grey, where a picture or a row is about to appear. */
+.shimmer {
+  background: linear-gradient(100deg, #ece5da 30%, #f6f1ea 50%, #ece5da 70%);
+  background-size: 220% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+@keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { .shimmer { animation: none; } }
+
 :root {
   font-family: var(--font-sans);
 }

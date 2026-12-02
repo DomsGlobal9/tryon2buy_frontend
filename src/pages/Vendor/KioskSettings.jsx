@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Check, Copy, MonitorSmartphone, Link2 } from 'lucide-react';
-import AppBar, { BarButton } from '../../components/ui/AppBar';
+import AppBar, { BarButton, LogOut } from '../../components/ui/AppBar';
 import Dialog from '../../components/ui/Dialog';
 import { B2B_LINKS } from '../../components/ui/b2bLinks';
 import { expireVendorSession, loginPath } from '../../utils/auth';
 import KioskQr from '../Kiosk/KioskQr';
 import { kioskSettings, saveKioskSettings, signOutAllKiosks, linkKiosk } from '../Kiosk/kioskApi';
+import HowItWorks from '../../components/ui/HowItWorks';
 
 /**
  * Shop kiosk (B2B portal): the 6-digit PIN, the link/QR to open on the screen, and "Sign out all kiosks".
@@ -97,7 +98,7 @@ export default function KioskSettings() {
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-paper font-sans text-ink antialiased">
-      <AppBar homeTo="/vendor/catalog" links={B2B_LINKS} right={<BarButton onClick={handleLogout}>Sign out</BarButton>} />
+      <AppBar homeTo="/vendor/catalog" back="/vendor/catalog" links={B2B_LINKS} right={<><HowItWorks page="kiosk" /><BarButton icon={LogOut} onClick={handleLogout}>Sign out</BarButton></>} />
 
       <main className="flex-1 w-full max-w-[960px] mx-auto px-4 md:px-6 py-6 md:py-10">
         <p className="text-[12px] uppercase tracking-[0.14em] text-muted">Shop kiosk</p>

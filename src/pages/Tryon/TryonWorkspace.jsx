@@ -18,9 +18,10 @@ import { motion } from 'framer-motion';
 import { getVendorToken, clearVendorSession, isGuestMode as readGuestMode, clearGuestMode, getGuestDeviceId } from '../../utils/auth';
 import { categoryLabel } from '../../utils/categories';
 import { keepGuestLook, takeGuestLook } from '../../utils/pendingLook';
-import AppBar, { BarButton } from '../../components/ui/AppBar';
+import AppBar, { BarButton, LogOut } from '../../components/ui/AppBar';
 import Dialog from '../../components/ui/Dialog';
 import { useIsTouchDevice } from '../../utils/device';
+import HowItWorks from '../../components/ui/HowItWorks';
 
 /**
  * Every asset here used to point at http://localhost:3845 -- the local asset server of the
@@ -690,11 +691,12 @@ export default function TryonWorkspace({ onExit }) {
   return (
     <div className="h-[100dvh] flex flex-col bg-paper font-sans text-ink antialiased">
       <AppBar
-        homeTo="/"
+        homeTo="/"        back="/"
         links={isGuestMode ? [{ to: '/workspace', label: 'Studio' }] : [{ to: '/workspace', label: 'Studio' }, { to: '/gallery', label: 'Gallery' }]}
         right={<>
+          <HowItWorks page="studio" />
           {isGuestMode && <span className="hidden sm:inline text-[13px] text-muted">Guest</span>}
-          <BarButton onClick={handleLogout}>{isGuestMode ? 'Exit guest mode' : 'Sign out'}</BarButton>
+          <BarButton icon={LogOut} onClick={handleLogout}>{isGuestMode ? 'Exit guest mode' : 'Sign out'}</BarButton>
         </>}
       />
 

@@ -387,7 +387,11 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
                   </motion.li>
                 ))}
               </ul>
-              {catalogue.loading && <p className="k-sub k-tc">Loading the pieces…</p>}
+              {catalogue.loading && (
+                <ul className="k-grid" aria-label="Loading the pieces" role="status">
+                  {Array.from({ length: catalogue.items.length ? 3 : 6 }, (_, i) => <li key={i} className="k-skel shimmer" />)}
+                </ul>
+              )}
               {!catalogue.loading && catalogue.error && (
                 <div className="k-empty">
                   <p className="k-sub">{catalogue.error === 'offline' ? 'This screen is not online just now.' : 'The pieces could not be loaded.'}</p>
