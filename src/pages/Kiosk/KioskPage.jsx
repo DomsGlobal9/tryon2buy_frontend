@@ -188,6 +188,7 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
   const [colours, setColours] = useState([]);
   const [type, setType] = useState('');
   const [colour, setColour] = useState('');
+  const [view, setView] = useState('rail'); // rail | grid
   const [screen, setScreen] = useState('home'); // home | consent | number | camera | making | result | staff | thanks
   const [session, setSession] = useState(fresh);
   const [colourFor, setColourFor] = useState(null);       // a piece whose colour is being chosen
@@ -247,7 +248,7 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
     running.current = false;
     setSession(fresh());
     setColourFor(null); setConfirmDelete(false); setStillThere(null); setAt(0);
-    setType(''); setColour('');
+    setType(''); setColour(''); setView('rail');
     (gridRef.current?.closest('.k-home') || gridRef.current)?.scrollTo?.({ top: 0 });
   }, []);
 
@@ -388,6 +389,17 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
     return m;
   }, [catalogue.items]);
   const hexOf = (name) => hexes[String(name).toLowerCase()] || cssColour(name);
+  const [typeColours, setTypeColours] = useState(null);
+  useEffect(() => {
+    if (!type) { setTypeColours(null); return; }
+    if (colour || catalogue.loading) return;          // read them from the category's own, unfiltered pieces
+    const seen = new Map();
+    for (const p of catalogue.items) for (const c of p.colours) if (c.colourName) seen.set(c.colourName.toLowerCase(), c.colourName);
+    setTypeColours([...seen.values()]);
+  }, [type, colour, catalogue.items, catalogue.loading]);
+  const shownColours = typeColours
+    ? colours.filter(c => typeColours.some(t => t.toLowerCase() === c.toLowerCase()) || c === colour)
+    : colours;
   const results = done.map(p => ({ url: p.url, title: p.title, colourName: p.colourName }));
 
   return (
@@ -401,16 +413,27 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
               <button type="button" className="k-rail-logo" aria-label="TryOn2Buy" {...logoHold}>
                 <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" draggable={false} />
               </button>
+              <div className="k-view" role="radiogroup" aria-label="How to show the pieces">
+                {[['rail', 'Rail'], ['grid', 'Grid']].map(([v, label]) => (
+                  <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)} className={`k-view-btn ${view === v ? 'k-view-on' : ''}`}>
+                    {v === 'rail'
+                      ? <svg viewBox="0 0 24 24" className="k-view-ico" aria-hidden="true"><path d="M2 5h20M7 5v2l-4 4h8L7 7M17 5v2l-4 4h8l-4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" /><rect x="3.5" y="11" width="7" height="9" rx="1" fill="none" stroke="currentColor" strokeWidth="1.8" /><rect x="13.5" y="11" width="7" height="9" rx="1" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>
+                      : <svg viewBox="0 0 24 24" className="k-view-ico" aria-hidden="true"><rect x="3" y="3" width="7.5" height="8" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.8" /><rect x="13.5" y="3" width="7.5" height="8" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.8" /><rect x="3" y="13" width="7.5" height="8" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.8" /><rect x="13.5" y="13" width="7.5" height="8" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>}
+                    <span>{label}</span>
+                    {view === v && <motion.span layoutId="k-view-pill" className="k-view-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                  </button>
+                ))}
+              </div>
               {shop?.name && <span className="k-rail-shop k-serif">{shop.name}</span>}
             </header>
             <div className="k-home-body" ref={gridRef}>
-              <h1 className="k-rail-title k-serif">Browse the rail. Pick up to {MAX_PICKS}.</h1>
-              <p className="k-sub k-rail-sub">Swipe along. Tap the piece in front to try it on. One photo dresses you in all of them.</p>
+              <h1 className="k-rail-title k-serif">{view === 'rail' ? `Browse the rail. Pick up to ${MAX_PICKS}.` : `Pick up to ${MAX_PICKS} pieces.`}</h1>
+              <p className="k-sub k-rail-sub">{view === 'rail' ? 'Swipe along. Tap the piece in front to try it on.' : 'Tap the pieces you like.'} One photo dresses you in all of them.</p>
 
               {types.length > 1 && (
                 <nav className="k-rail-types" role="radiogroup" aria-label="Type">
                   {[['', 'Everything'], ...types.map(t => [t, titleCase(t) + (/s$/i.test(t) ? '' : 's')])].map(([v, label]) => (
-                    <button key={v || 'all'} type="button" role="radio" aria-checked={type === v} onClick={() => setType(v)}
+                    <button key={v || 'all'} type="button" role="radio" aria-checked={type === v} onClick={() => { setType(v); setColour(''); }}
                       className={`k-rail-type k-serif ${type === v ? 'k-rail-type-on' : ''}`}>
                       {label}{type === v && <motion.span layoutId="k-type-line" className="k-rail-type-line" />}
                     </button>
@@ -418,12 +441,12 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
                 </nav>
               )}
 
-              {colours.length > 1 && (
+              {shownColours.length > 1 && (
                 <div className="k-swatches" role="radiogroup" aria-label="Colour">
                   <button type="button" role="radio" aria-checked={!colour} onClick={() => setColour('')} className={`k-swatch ${!colour ? 'k-swatch-on' : ''}`}>
                     <span className="k-swatch-dot k-swatch-all" /><span className="k-swatch-name">Any</span>
                   </button>
-                  {colours.map(c => (
+                  {shownColours.map(c => (
                     <button key={c} type="button" role="radio" aria-checked={colour === c} onClick={() => setColour(colour === c ? '' : c)} className={`k-swatch ${colour === c ? 'k-swatch-on' : ''}`}>
                       <span className="k-swatch-dot" style={{ background: hexOf(c) }} /><span className="k-swatch-name">{titleCase(c)}</span>
                     </button>
@@ -431,7 +454,28 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
                 </div>
               )}
 
-              {catalogue.items.length > 0 && (
+              {catalogue.items.length > 0 && view === 'grid' && (
+                <ul className="k-grid k-grid-view">
+                  {catalogue.items.map((p, i) => (
+                    <motion.li key={p.productCode} initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: reduce ? 0 : Math.min(i, 9) * 0.035 }}>
+                      <button type="button" className={`k-tile ${isPicked(p.productCode) ? 'k-tile-on' : ''}`} onClick={() => tapPiece(p)} aria-pressed={isPicked(p.productCode)}>
+                        <span className="k-tile-im shimmer"><TileImage src={p.imageUrl} title={p.title} />
+                          {isPicked(p.productCode) && <span className="k-tick"><Check className="k-ico" /></span>}
+                        </span>
+                        <span className="k-tile-name k-serif">{p.title}</span>
+                        <span className="k-hang-dots k-tile-dots">
+                          {p.colours.slice(0, 5).map(c => <span key={c.variantCode || c.colourName} style={{ background: c.colourHex || cssColour(c.colourName) }} />)}
+                          <em>{p.colours.length > 1 ? `${p.colours.length} colours` : (p.colours[0]?.colourName || titleCase(p.dressType))}</em>
+                        </span>
+                      </button>
+                    </motion.li>
+                  ))}
+                </ul>
+              )}
+              {catalogue.items.length > 0 && view === 'grid' && catalogue.hasMore && !catalogue.loading && (
+                <button type="button" className="k-btn k-quiet k-more" onClick={() => load(catalogue.page + 1, false)}>Show more</button>
+              )}
+              {catalogue.items.length > 0 && view === 'rail' && (
                 <Rail items={catalogue.items} isPicked={isPicked} onPick={tapPiece} reduce={reduce}
                   onNearEnd={() => { if (catalogue.hasMore && !catalogue.loading) load(catalogue.page + 1, false); }} />
               )}
@@ -635,20 +679,32 @@ function Rail({ items, isPicked, onPick, onNearEnd, reduce }) {
   const bring = (i) => { const c = ref.current?.children[i]; c?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); };
   return (
     <div className="k-rail-wrap">
-      <div className="k-rail-bar" aria-hidden="true" />
+      <div className="k-rail-bar" aria-hidden="true"><span className="k-rail-mount k-rail-mount-l" /><span className="k-rail-mount k-rail-mount-r" /></div>
       <ul className="k-rail" ref={ref}>
         {items.map((p, i) => {
           const on = i === front, picked = isPicked(p.productCode);
           return (
             <li key={p.productCode} className={`k-hang ${on ? 'k-hang-on' : ''} ${picked ? 'k-hang-picked' : ''}`}>
-              <svg className="k-hanger" viewBox="0 0 120 46" aria-hidden="true">
-                <path d="M60 2 C66 2 68 8 64 12 C61 14 60 16 60 19 M60 19 L10 42 L110 42 Z" fill="none" stroke="#1a1410" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+              <div className="k-hang-body">
+              <svg className="k-hanger" viewBox="0 0 200 74" aria-hidden="true">
+                <defs>
+                  <linearGradient id="k-wood" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#c89b68" /><stop offset=".55" stopColor="#a0723f" /><stop offset="1" stopColor="#7d552c" />
+                  </linearGradient>
+                </defs>
+                {/* hook over the rail */}
+                <path d="M100 30 L100 20 C100 12 108 10 110 4 C112 -1 104 -3 98 1" fill="none" stroke="#8d8a85" strokeWidth="3.2" strokeLinecap="round" />
+                {/* wooden body with shoulders */}
+                <path d="M100 28 C78 32 42 46 14 58 C6 62 8 70 16 70 L184 70 C192 70 194 62 186 58 C158 46 122 32 100 28 Z" fill="url(#k-wood)" />
+                <path d="M30 60 C55 50 80 40 100 36 C120 40 145 50 170 60" fill="none" stroke="#e2c08f" strokeOpacity=".5" strokeWidth="1.5" />
+                <circle cx="100" cy="30" r="3.4" fill="#8d8a85" />
               </svg>
               <button type="button" className="k-hang-card" onClick={() => (on ? onPick(p) : bring(i))} aria-pressed={picked} aria-label={on ? `${picked ? 'Remove' : 'Try on'} ${p.title}` : `Show ${p.title}`}>
                 <span className="k-hang-im shimmer"><TileImage src={p.imageUrl} title={p.title} />
                   {picked && <span className="k-tick"><Check className="k-ico" /></span>}
                 </span>
               </button>
+              </div>
               <div className="k-hang-info">
                 <p className="k-hang-name k-serif">{p.title}</p>
                 <p className="k-hang-dots" aria-label={`${p.colours.length} colour${p.colours.length === 1 ? '' : 's'}`}>

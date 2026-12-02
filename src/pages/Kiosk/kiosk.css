@@ -350,3 +350,75 @@
 .k-home .k-tray-space { height: 0; }
 .k-home:has(.k-tray) .k-home-body { padding-bottom: calc(230 * var(--u)); }
 @media (orientation: landscape) { .k-home { --hang-w: min(calc(420 * var(--u)), calc(46dvh * .75)); } }
+
+/* ── The rail, made like a real boutique rail ─────────────────────────── */
+.k-rail-wrap { --rail-y: calc(24 * var(--u)); }
+.k-rail-bar { left: calc(36 * var(--u)); right: calc(36 * var(--u)); top: var(--rail-y); height: calc(14 * var(--u));
+  background: linear-gradient(180deg, #f4dfb0 0%, #d2ad6c 35%, #a9824a 70%, #7e5f33 100%);
+  box-shadow: 0 calc(6 * var(--u)) calc(10 * var(--u)) rgba(70,45,10,.22), inset 0 calc(1.5 * var(--u)) 0 rgba(255,255,255,.55); z-index: 0; }
+.k-rail-mount { position: absolute; top: 50%; width: calc(26 * var(--u)); height: calc(46 * var(--u)); transform: translateY(-34%);
+  border-radius: calc(6 * var(--u)); background: linear-gradient(90deg, #8a6a3d, #d2ad6c 45%, #8a6a3d); box-shadow: 0 calc(4 * var(--u)) calc(8 * var(--u)) rgba(70,45,10,.25); }
+.k-rail-mount-l { left: calc(-6 * var(--u)); }
+.k-rail-mount-r { right: calc(-6 * var(--u)); }
+.k-rail { position: relative; z-index: 1; }
+.k-hang-body { width: 100%; display: flex; flex-direction: column; align-items: center; transform-origin: 50% calc(6 * var(--u)); }
+.k-hanger { width: 92%; margin-bottom: calc(-14 * var(--u)); margin-top: calc(var(--rail-y) - calc(10 * var(--u))); filter: drop-shadow(0 calc(3 * var(--u)) calc(3 * var(--u)) rgba(60,35,10,.25)); }
+.k-hang-im { border-radius: calc(6 * var(--u)) calc(6 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u)); }
+.k-hang { transform: scale(.78); opacity: .45; filter: saturate(.8); transition: transform .5s cubic-bezier(.22,1,.36,1), opacity .5s, filter .5s; }
+.k-hang-on { transform: none; opacity: 1; filter: none; }
+.k-hang-on .k-hang-body { animation: k-swing 1.4s cubic-bezier(.3,.6,.3,1) both; }
+@keyframes k-swing { 0% { transform: rotate(2.6deg); } 35% { transform: rotate(-1.6deg); } 65% { transform: rotate(.8deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .k-hang-on .k-hang-body { animation: none; } }
+.k-swatches { padding-bottom: calc(16 * var(--u)); }
+.k-swatch-name { line-height: 1.35; padding-bottom: calc(2 * var(--u)); }
+/* Swatch buttons grow to fit dot + name (a fixed button height squeezed the names). */
+.k-root .k-swatch { height: auto !important; }
+.k-swatch-dot, .k-swatch-name { flex: none; }
+@media (orientation: landscape) { .k-home { --hang-w: min(calc(380 * var(--u)), calc(34dvh * .75)); } .k-rail-title { font-size: calc(52 * var(--u)); } }
+/* Landscape: filters in a column on the left, the rail on the right at full height. */
+@media (orientation: landscape) {
+  .k-home { --hang-w: min(calc(520 * var(--u)), calc(52dvh * .75)); overflow: hidden; }
+  .k-home .k-home-body { display: grid; grid-template-columns: 36vw 1fr; grid-auto-rows: min-content; align-content: start; height: calc(100dvh - 120 * var(--u)); overflow: hidden; padding-bottom: 0; }
+  .k-home .k-home-body > * { grid-column: 1; }
+  .k-home .k-rail-wrap, .k-home .k-home-body > [role="status"], .k-home .k-empty { grid-column: 2; grid-row: 1 / span 8; margin-top: calc(10 * var(--u)); align-self: start; }
+  .k-swatches { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; }
+  .k-rail-types { flex-wrap: wrap; row-gap: calc(8 * var(--u)); padding-right: 0; }
+  .k-rail-title { font-size: calc(56 * var(--u)); }
+  .k-rail { padding: 0 calc((64vw - var(--hang-w)) / 2) calc(16 * var(--u)); }
+  .k-rail-bar { left: calc(12 * var(--u)); right: calc(24 * var(--u)); }
+  .k-home:has(.k-tray) .k-home-body { height: calc(100dvh - 120 * var(--u) - 200 * var(--u)); padding-bottom: 0; }
+}
+
+/* Rail / Grid switch */
+.k-rail-head { gap: calc(24 * var(--u)); }
+.k-view { display: flex; margin-left: auto; padding: calc(6 * var(--u)); border-radius: 99px; background: var(--soft, #f3ede4); }
+.k-root .k-view-btn { position: relative; display: flex; align-items: center; gap: calc(10 * var(--u)); min-height: calc(84 * var(--u)); padding: 0 calc(30 * var(--u)) !important;
+  border: 0 !important; background: transparent !important; border-radius: 99px; font-size: calc(26 * var(--u)); color: var(--muted); z-index: 0; }
+.k-view-btn > svg, .k-view-btn > span:not(.k-view-pill) { position: relative; z-index: 1; }
+.k-view-on { color: var(--paper) !important; }
+.k-view-pill { position: absolute; inset: 0; border-radius: 99px; background: var(--ink); z-index: 0; }
+.k-view-ico { width: calc(34 * var(--u)); height: calc(34 * var(--u)); }
+/* Grid view */
+.k-grid-view { padding: calc(36 * var(--u)) calc(64 * var(--u)) 0; grid-template-columns: repeat(3, 1fr); gap: calc(40 * var(--u)) calc(28 * var(--u)); }
+.k-grid-view .k-tile-im { border-radius: calc(12 * var(--u)); box-shadow: 0 calc(10 * var(--u)) calc(24 * var(--u)) rgba(40,25,10,.12); }
+.k-grid-view .k-tile-name { font-size: calc(30 * var(--u)); margin-top: calc(16 * var(--u)); text-align: left; }
+.k-tile-dots { justify-content: flex-start; margin-top: calc(8 * var(--u)); }
+.k-root .k-tile { border: 0 !important; background: transparent !important; padding: 0; }
+@media (orientation: landscape) {
+  .k-home .k-grid-view { grid-column: 2; grid-row: 1 / span 8; grid-template-columns: repeat(4, 1fr); overflow-y: auto; max-height: calc(100dvh - 140 * var(--u)); padding-top: calc(10 * var(--u)); }
+  .k-home .k-more { grid-column: 2; }
+}
+@media (orientation: landscape) {
+  /* the rail must stay inside its column (a wide flex row was stretching the grid column) */
+  .k-home .k-home-body { grid-template-columns: 34vw minmax(0, 1fr); }
+  .k-home .k-home-body > * { min-width: 0; }
+  .k-rail { padding: 0 calc((66vw - var(--hang-w)) / 2) calc(16 * var(--u)); }
+  /* left column stays one screen tall: swatches swipe in one row, like portrait */
+  .k-swatches { flex-wrap: nowrap; overflow-x: auto; -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent); mask-image: linear-gradient(90deg, #000 84%, transparent); }
+  .k-rail-types { gap: calc(30 * var(--u)); }
+  .k-rail-type { font-size: calc(38 * var(--u)); min-height: calc(72 * var(--u)); }
+}
+@media (orientation: landscape) { .k-home { --hang-w: min(calc(460 * var(--u)), calc(44dvh * .75)); } }
+
+/* The piece in front sits in the middle of the rail's own width, in every orientation. */
+.k-rail, .k-home .k-rail { padding-left: calc(50% - var(--hang-w) / 2); padding-right: calc(50% - var(--hang-w) / 2); }
