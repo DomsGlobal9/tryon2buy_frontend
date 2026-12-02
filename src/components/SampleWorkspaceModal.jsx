@@ -100,9 +100,9 @@ export default function SampleWorkspaceModal({ isOpen, onClose, category, garmen
                     onClick={() => {
                       setGarmentUploads(prev => ({ ...prev, saree: { url: realSampleSaree1, file: null } }));
                     }}
-                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative ${garmentUploads.saree?.url === realSampleSaree1 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}
+                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative shimmer ${garmentUploads.saree?.url === realSampleSaree1 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}
                   >
-                    <img src={realSampleSaree1} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <img loading="eager" decoding="async" src={realSampleSaree1} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                     {garmentUploads.saree?.url === realSampleSaree1 && (
                       <div className="absolute top-2 right-2 bg-accent text-white rounded-full p-1 shadow-sm"><Check className="w-3 h-3" /></div>
                     )}
@@ -114,9 +114,9 @@ export default function SampleWorkspaceModal({ isOpen, onClose, category, garmen
                     onClick={() => {
                       setGarmentUploads(prev => ({ ...prev, saree: { url: realSampleSaree2, file: null } }));
                     }}
-                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative ${garmentUploads.saree?.url === realSampleSaree2 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}
+                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative shimmer ${garmentUploads.saree?.url === realSampleSaree2 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}
                   >
-                    <img src={realSampleSaree2} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <img loading="eager" decoding="async" src={realSampleSaree2} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                     {garmentUploads.saree?.url === realSampleSaree2 && (
                       <div className="absolute top-2 right-2 bg-accent text-white rounded-full p-1 shadow-sm"><Check className="w-3 h-3" /></div>
                     )}
@@ -138,9 +138,9 @@ export default function SampleWorkspaceModal({ isOpen, onClose, category, garmen
                     onClick={() => {
                       setGarmentUploads(prev => ({ ...prev, blouse: { url: realSampleBlouse1, file: null } }));
                     }}
-                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative ${garmentUploads.blouse?.url === realSampleBlouse1 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}
+                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative shimmer ${garmentUploads.blouse?.url === realSampleBlouse1 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}
                   >
-                    <img src={realSampleBlouse1} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <img loading="eager" decoding="async" src={realSampleBlouse1} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                     {garmentUploads.blouse?.url === realSampleBlouse1 && (
                       <div className="absolute top-2 right-2 bg-accent text-white rounded-full p-1 shadow-sm"><Check className="w-3 h-3" /></div>
                     )}
@@ -152,9 +152,9 @@ export default function SampleWorkspaceModal({ isOpen, onClose, category, garmen
                     onClick={() => {
                       setGarmentUploads(prev => ({ ...prev, blouse: { url: realSampleBlouse2, file: null } }));
                     }}
-                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative ${garmentUploads.blouse?.url === realSampleBlouse2 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}
+                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative shimmer ${garmentUploads.blouse?.url === realSampleBlouse2 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}
                   >
-                    <img src={realSampleBlouse2} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <img loading="eager" decoding="async" src={realSampleBlouse2} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                     {garmentUploads.blouse?.url === realSampleBlouse2 && (
                       <div className="absolute top-2 right-2 bg-accent text-white rounded-full p-1 shadow-sm"><Check className="w-3 h-3" /></div>
                     )}
@@ -190,8 +190,8 @@ export default function SampleWorkspaceModal({ isOpen, onClose, category, garmen
                       top: { url: anarkaliTop1, file: null },
                       bottom: { url: anarkaliBottom1, file: null }
                     })}
-                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative ${garmentUploads.full?.url === anarkaliFull1 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
-                      <img src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative shimmer ${garmentUploads.full?.url === anarkaliFull1 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
+                      <img loading="eager" decoding="async" src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                       <div className="absolute top-1 right-1 bg-black/60 text-white px-1.5 py-0.5 text-[11px] uppercase tracking-wider rounded-sm font-bold backdrop-blur-sm">{slot.label}</div>
                       {garmentUploads.full?.url === anarkaliFull1 && <div className="absolute top-1 left-1 bg-accent text-white rounded-full p-1 shadow-sm"><Check className="w-3 h-3" /></div>}
                     </button>
@@ -215,8 +215,8 @@ export default function SampleWorkspaceModal({ isOpen, onClose, category, garmen
                       top: { url: anarkaliTop2, file: null },
                       bottom: { url: anarkaliBottom2, file: null }
                     })}
-                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative ${garmentUploads.full?.url === anarkaliFull2 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
-                      <img src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative shimmer ${garmentUploads.full?.url === anarkaliFull2 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
+                      <img loading="eager" decoding="async" src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                       <div className="absolute top-1 right-1 bg-black/60 text-white px-1.5 py-0.5 text-[11px] uppercase tracking-wider rounded-sm font-bold backdrop-blur-sm">{slot.label}</div>
                       {garmentUploads.full?.url === anarkaliFull2 && <div className="absolute top-1 left-1 bg-accent text-white rounded-full p-1 shadow-sm"><Check className="w-3 h-3" /></div>}
                     </button>
@@ -250,8 +250,8 @@ export default function SampleWorkspaceModal({ isOpen, onClose, category, garmen
                       top: { url: lehangaTop1, file: null },
                       bottom: { url: lehangaBottom1, file: null }
                     })}
-                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative ${garmentUploads.full?.url === lehangaFull1 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
-                      <img src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative shimmer ${garmentUploads.full?.url === lehangaFull1 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
+                      <img loading="eager" decoding="async" src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                       <div className="absolute top-1 right-1 bg-black/60 text-white px-1.5 py-0.5 text-[11px] uppercase tracking-wider rounded-sm font-bold backdrop-blur-sm">{slot.label}</div>
                       {garmentUploads.full?.url === lehangaFull1 && <div className="absolute top-1 left-1 bg-accent text-white rounded-full p-1 shadow-sm"><Check className="w-3 h-3" /></div>}
                     </button>
@@ -275,8 +275,8 @@ export default function SampleWorkspaceModal({ isOpen, onClose, category, garmen
                       top: { url: lehangaTop2, file: null },
                       bottom: { url: lehangaBottom2, file: null }
                     })}
-                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative ${garmentUploads.full?.url === lehangaFull2 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
-                      <img src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative shimmer ${garmentUploads.full?.url === lehangaFull2 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
+                      <img loading="eager" decoding="async" src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                       <div className="absolute top-1 right-1 bg-black/60 text-white px-1.5 py-0.5 text-[11px] uppercase tracking-wider rounded-sm font-bold backdrop-blur-sm">{slot.label}</div>
                       {garmentUploads.full?.url === lehangaFull2 && <div className="absolute top-1 left-1 bg-accent text-white rounded-full p-1 shadow-sm"><Check className="w-3 h-3" /></div>}
                     </button>
@@ -310,8 +310,8 @@ export default function SampleWorkspaceModal({ isOpen, onClose, category, garmen
                       top: { url: kurthiTop1, file: null },
                       bottom: { url: kurthiBottom1, file: null }
                     })}
-                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative ${garmentUploads.full?.url === kurthiFull1 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
-                      <img src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative shimmer ${garmentUploads.full?.url === kurthiFull1 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
+                      <img loading="eager" decoding="async" src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                       <div className="absolute top-1 right-1 bg-black/60 text-white px-1.5 py-0.5 text-[11px] uppercase tracking-wider rounded-sm font-bold backdrop-blur-sm">{slot.label}</div>
                       {garmentUploads.full?.url === kurthiFull1 && <div className="absolute top-1 left-1 bg-accent text-white rounded-full p-1 shadow-sm"><Check className="w-3 h-3" /></div>}
                     </button>
@@ -335,8 +335,8 @@ export default function SampleWorkspaceModal({ isOpen, onClose, category, garmen
                       top: { url: kurthiTop2, file: null },
                       bottom: { url: kurthiBottom2, file: null }
                     })}
-                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative ${garmentUploads.full?.url === kurthiFull2 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
-                      <img src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative shimmer ${garmentUploads.full?.url === kurthiFull2 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
+                      <img loading="eager" decoding="async" src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                       <div className="absolute top-1 right-1 bg-black/60 text-white px-1.5 py-0.5 text-[11px] uppercase tracking-wider rounded-sm font-bold backdrop-blur-sm">{slot.label}</div>
                       {garmentUploads.full?.url === kurthiFull2 && <div className="absolute top-1 left-1 bg-accent text-white rounded-full p-1 shadow-sm"><Check className="w-3 h-3" /></div>}
                     </button>
@@ -370,8 +370,8 @@ export default function SampleWorkspaceModal({ isOpen, onClose, category, garmen
                       top: { url: shararaTop1, file: null },
                       bottom: { url: shararaBottom1, file: null }
                     })}
-                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative ${garmentUploads.full?.url === shararaFull1 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
-                      <img src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative shimmer ${garmentUploads.full?.url === shararaFull1 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
+                      <img loading="eager" decoding="async" src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                       <div className="absolute top-1 right-1 bg-black/60 text-white px-1.5 py-0.5 text-[11px] uppercase tracking-wider rounded-sm font-bold backdrop-blur-sm">{slot.label}</div>
                       {garmentUploads.full?.url === shararaFull1 && <div className="absolute top-1 left-1 bg-accent text-white rounded-full p-1 shadow-sm"><Check className="w-3 h-3" /></div>}
                     </button>
@@ -395,8 +395,8 @@ export default function SampleWorkspaceModal({ isOpen, onClose, category, garmen
                       top: { url: shararaTop2, file: null },
                       bottom: { url: shararaBottom2, file: null }
                     })}
-                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative ${garmentUploads.full?.url === shararaFull2 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
-                      <img src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    className={`border-2 rounded-xl overflow-hidden transition-all group aspect-[3/4] relative shimmer ${garmentUploads.full?.url === shararaFull2 ? 'border-accent shadow-md scale-[1.02]' : 'border-[rgba(0,0,0,0.05)] hover:border-[#dcd6cc]'}`}>
+                      <img loading="eager" decoding="async" src={slot.url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                       <div className="absolute top-1 right-1 bg-black/60 text-white px-1.5 py-0.5 text-[11px] uppercase tracking-wider rounded-sm font-bold backdrop-blur-sm">{slot.label}</div>
                       {garmentUploads.full?.url === shararaFull2 && <div className="absolute top-1 left-1 bg-accent text-white rounded-full p-1 shadow-sm"><Check className="w-3 h-3" /></div>}
                     </button>

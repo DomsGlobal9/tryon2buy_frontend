@@ -18,7 +18,8 @@ export default function Dialog({ open, onClose, title, children, footer, wide = 
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/40"
+          // Above the full-size viewer (z-60): a question asked from the viewer must never open behind it.
+          className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-ink/40"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
           role="dialog" aria-modal="true" aria-label={title}
