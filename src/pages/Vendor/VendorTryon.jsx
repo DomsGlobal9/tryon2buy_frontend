@@ -101,6 +101,12 @@ export default function VendorTryon() {
   // Set only when the outfit THIS device is working on is removed from the shop's list by
   // somebody else. A note, never an interruption -- see the effect further down.
   const [outfitWithdrawn, setOutfitWithdrawn] = useState(false);
+  const [photoWithdrawn, setPhotoWithdrawn] = useState(false);
+  useEffect(() => {
+    if (!photoWithdrawn) return undefined;
+    const t = setTimeout(() => setPhotoWithdrawn(false), 8000);
+    return () => clearTimeout(t);
+  }, [photoWithdrawn]);
 
   /**
    * The notice takes itself away after two seconds.
@@ -411,6 +417,23 @@ export default function VendorTryon() {
     const unsubscribe = dock.subscribe(() => look());
     return () => { stop = true; unsubscribe(); };
   }, [dock, id]);
+
+  /** The photograph in the slot was deleted on another device: take it off here too, with a word. */
+  const generatingRef = useRef(false);
+  useEffect(() => { generatingRef.current = tryonState === 'generating'; }, [tryonState]);
+  useEffect(() => {
+    if (!dock.shared || !dockPhotoId) return undefined;
+    let stop = false;
+    const check = async () => {
+      try {
+        const photos = await dock.list();
+        if (stop || !isMountedRef.current || generatingRef.current) return;
+        if (!photos.some(p => p.id === dockPhotoId)) { applyPhoto(null); setPhotoWithdrawn(true); }
+      } catch { /* offline: the next poll decides */ }
+    };
+    const unsubscribe = dock.subscribe(() => check());
+    return () => { stop = true; unsubscribe(); };
+  }, [dock, dockPhotoId, applyPhoto]);
 
   useEffect(() => {
     // Every answer is stamped with the outfit it belongs to (loadedFor). Picking another outfit
@@ -1014,6 +1037,7 @@ export default function VendorTryon() {
 
           <div className="sticky bottom-0 shrink-0 bg-white border-t border-line px-4 md:px-6 py-3">
             {actionError && <p role="alert" className="text-[13px] text-accent-dark mb-2">{actionError}</p>}
+            {photoWithdrawn && <p role="status" className="text-[13px] text-ink mb-2">That photo was removed on another device. Add the customer photo again to carry on.</p>}
             {outfitWithdrawn && <p role="status" className="text-[13px] text-muted mb-2">This outfit was taken off the shop's list on another device. You can still try it on here.</p>}
             <div className="flex flex-wrap items-center gap-2.5">
               {tryonState === 'generated' ? (

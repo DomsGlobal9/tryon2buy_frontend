@@ -442,7 +442,7 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 16 }}
             transition={spring}
-            className="fixed bottom-5 right-4 md:bottom-6 md:right-6 z-40"
+            className="fixed bottom-24 right-4 md:bottom-6 md:right-6 z-40"
           >
             <motion.button
               id="history-dock-button"
