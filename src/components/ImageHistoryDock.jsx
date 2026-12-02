@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, Trash2, Image as ImageIcon, X, RotateCcw, Shirt } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Trash2, X, Shirt } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import ConfirmDialog from './ConfirmDialog';
 import { useEscape } from '../utils/useEscape';
 import ThumbWithFallback from './ThumbWithFallback';
@@ -304,91 +304,165 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
     />
   );
 
+  const reduceMotion = useReducedMotion();
+  const [landed, setLanded] = useState(0);
+  useEffect(() => {
+    const onLand = () => setLanded((n) => n + 1);
+    window.addEventListener('tryon:dock-landed', onLand);
+    return () => window.removeEventListener('tryon:dock-landed', onLand);
+  }, []);
+  const spring = reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 };
+  const cardMotion = {
+    layout: !reduceMotion,
+    initial: reduceMotion ? false : { opacity: 0, scale: 0.92 },
+    animate: { opacity: 1, scale: 1 },
+    exit: reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.9, transition: { duration: 0.18 } },
+    transition: spring,
+  };
+  const minsLeft = (img) => Math.min(Math.round(EXPIRY_MS / 60000), Math.ceil(Math.max(0, EXPIRY_MS - (now - img.lastUsedAt)) / 60000));
+  // On a shared dock "active" is the photo some device picked last -- shown, never hidden.
+  const inUse = (img) => activeDock.shared && img.isActive;
+
+  /** One photo: the picture, its time left, and two plain actions underneath. */
+  const renderPhoto = (img, idx) => (
+    <motion.li key={img.id} {...cardMotion} className="flex flex-col rounded-lg border border-line bg-white overflow-hidden">
+      <button type="button" onClick={() => handlePromote(img.id)} disabled={busy} title={busy ? BUSY_HINT : 'Use this photo'}
+        className="relative aspect-[3/4] bg-soft overflow-hidden group disabled:cursor-not-allowed">
+        <ThumbWithFallback src={img.previewUrl} alt={`Photo ${idx + 1}`} label="Photo gone" />
+        {inUse(img) ? (
+          <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded bg-ink px-1.5 py-0.5 text-[11px] font-medium text-white">
+            <span className="size-1.5 rounded-full bg-[#4ade80]" /> In use
+          </span>
+        ) : (
+          <span className="absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[11px] font-medium text-ink tabular-nums">{minsLeft(img)} min</span>
+        )}
+        {!busy && <span className="absolute inset-0 bg-ink/0 group-hover:bg-ink/10 transition-colors" />}
+      </button>
+      <div className="flex items-center justify-between gap-1 pl-2 pr-1 py-1">
+        <span className="min-w-0 text-[11.5px] leading-tight text-muted">
+          {activeDock.shared ? `${(img.results || []).length} try-on${(img.results || []).length === 1 ? '' : 's'}` : `Photo ${idx + 1}`}
+        </span>
+        <span className="flex items-center">
+          <button type="button" onClick={() => handlePromote(img.id)} disabled={busy} title={busy ? BUSY_HINT : undefined}
+            className="h-7 px-2 rounded text-[12.5px] font-medium text-ink hover:bg-paper disabled:opacity-40">Use</button>
+          <button type="button" onClick={() => handleDelete(img.id)} disabled={busy} aria-label="Delete this photo" title={busy ? BUSY_HINT : 'Delete'}
+            className="size-7 grid place-items-center rounded text-muted hover:text-accent-dark hover:bg-paper disabled:opacity-40"><Trash2 className="w-3.5 h-3.5" /></button>
+        </span>
+      </div>
+    </motion.li>
+  );
+
+  /** One outfit tried here, laid out like a photo card. */
+  const renderGarment = (g) => (
+    <motion.li key={g.id} {...cardMotion} className="flex flex-col rounded-lg border border-line bg-white overflow-hidden">
+      <button type="button" onClick={() => handlePickGarment(g)} disabled={busy} title={busy ? BUSY_HINT : 'Try this outfit'}
+        className="relative aspect-[3/4] bg-soft overflow-hidden disabled:cursor-not-allowed">
+        <ThumbWithFallback src={g.imageUrl} alt={g.title} label="Outfit image gone" icon={Shirt} />
+        <span className="absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[11px] font-medium text-ink tabular-nums">
+          {g.tryOnCount} {g.tryOnCount === 1 ? 'try-on' : 'try-ons'}
+        </span>
+      </button>
+      <div className="px-2 pt-1.5">
+        <p className="text-[12.5px] font-medium text-ink truncate">{g.title}</p>
+        <p className="text-[11.5px] text-muted">{sinceLabel(g.lastTriedAt)}</p>
+      </div>
+      <div className="flex items-center justify-between px-1 pb-1">
+        <button type="button" onClick={() => handlePickGarment(g)} disabled={busy} title={busy ? BUSY_HINT : undefined}
+          className="h-7 px-2 rounded text-[12.5px] font-medium text-ink hover:bg-paper disabled:opacity-40">Try this</button>
+        <button type="button" onClick={() => handleDeleteGarment(g)} disabled={busy} aria-label={`Clear ${g.title}`} title={busy ? BUSY_HINT : 'Clear'}
+          className="size-7 grid place-items-center rounded text-muted hover:text-accent-dark hover:bg-paper disabled:opacity-40"><Trash2 className="w-3.5 h-3.5" /></button>
+      </div>
+    </motion.li>
+  );
+
+  const emptyNote = (text) => (
+    <p className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-[12.5px] text-muted">{text}</p>
+  );
+
+  const photoGrid = (cols) => inactiveHistory.length === 0
+    ? emptyNote(showTabs ? 'No other photos right now. A photo taken on any device of this account shows up here.' : 'No recent photos yet.')
+    : (
+      <motion.ul layout={!reduceMotion} className={`grid ${cols} gap-2.5`}>
+        <AnimatePresence initial={false} mode="popLayout">
+          {inactiveHistory.map((img, i) => renderPhoto(img, i))}
+        </AnimatePresence>
+      </motion.ul>
+    );
+
+  const garmentGrid = (cols) => garments.length === 0
+    ? emptyNote('An outfit shows up here once someone tries it on.')
+    : (
+      <motion.ul layout={!reduceMotion} className={`grid ${cols} gap-2.5`}>
+        <AnimatePresence initial={false} mode="popLayout">
+          {garments.map((g) => renderGarment(g))}
+        </AnimatePresence>
+      </motion.ul>
+    );
+
   /**
    * The dock as a visible column (the in-store fitting screen on a laptop). The same lists and
    * the same handlers as the pop-up below; only the drawing differs, so the shared-dock rules
    * (in-use questions, busy lock, polling) are unchanged.
    */
   if (inline) {
-    const rowBtn = 'h-8 px-2.5 rounded-md text-[12.5px] font-medium disabled:opacity-40';
     return (
       <div className="flex flex-col">
         {confirmDialog}
-        <section className="px-5 py-4 border-b border-line">
-          <h3 className="text-[13px] font-semibold">Other customer photos</h3>
-          <p className="text-[12px] text-muted mt-1 mb-3">Shared with every device on this account, kept 20 minutes after last use.</p>
-          {inactiveHistory.length === 0 ? (
-            <p className="text-[12.5px] text-muted">No other photos right now.</p>
-          ) : (
-            <ul className="rounded-lg border border-line divide-y divide-line">
-              {inactiveHistory.map((img, i) => {
-                const mins = Math.ceil(Math.max(0, EXPIRY_MS - (now - img.lastUsedAt)) / 60000);
-                return (
-                  <li key={img.id} className="flex items-center gap-3 px-3 py-2">
-                    <div className="w-9 h-12 rounded overflow-hidden bg-soft shrink-0"><ThumbWithFallback src={img.previewUrl} alt="" label="" /></div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-medium">Photo {i + 1}</p>
-                      <p className="text-[12px] text-muted">{(img.results || []).length} try-ons · {mins} min left</p>
-                    </div>
-                    <button type="button" onClick={() => handlePromote(img.id)} disabled={busy} title={busy ? BUSY_HINT : undefined} className={`${rowBtn} bg-ink text-white`}>Use</button>
-                    <button type="button" onClick={() => handleDelete(img.id)} disabled={busy} aria-label="Delete this photo" className={`${rowBtn} text-muted hover:bg-soft`}><Trash2 className="w-3.5 h-3.5" /></button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+        <section id="history-dock-inline" className="px-5 py-4 border-b border-line">
+          <div className="flex items-baseline justify-between mb-1">
+            <h3 className="text-[13px] font-semibold">Customer photos</h3>
+            <span className="text-[12px] text-muted tabular-nums">{inactiveHistory.length}</span>
+          </div>
+          <p className="text-[12px] text-muted mb-3">On every device of this account, kept 20 minutes after last use.</p>
+          {photoGrid('grid-cols-2')}
         </section>
         <section className="px-5 py-4">
-          <h3 className="text-[13px] font-semibold mb-3">Outfits tried here</h3>
-          {garments.length === 0 ? (
-            <p className="text-[12.5px] text-muted">An outfit shows up here once someone tries it on.</p>
-          ) : (
-            <ul className="rounded-lg border border-line divide-y divide-line">
-              {garments.map((g) => (
-                <li key={g.id} className="flex items-center gap-3 px-3 py-2">
-                  <div className="w-9 h-12 rounded overflow-hidden bg-soft shrink-0"><ThumbWithFallback src={g.imageUrl} alt="" label="" icon={Shirt} /></div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[13px] font-medium truncate">{g.title}</p>
-                    <p className="text-[12px] text-muted">{g.tryOnCount} {g.tryOnCount === 1 ? 'try-on' : 'try-ons'} · {sinceLabel(g.lastTriedAt)}</p>
-                  </div>
-                  <button type="button" onClick={() => handlePickGarment(g)} disabled={busy} title={busy ? BUSY_HINT : undefined} className={`${rowBtn} border border-line hover:bg-paper`}>Open</button>
-                  <button type="button" onClick={() => handleDeleteGarment(g)} disabled={busy} aria-label={`Clear ${g.title}`} className={`${rowBtn} text-muted hover:bg-soft`}><Trash2 className="w-3.5 h-3.5" /></button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="flex items-baseline justify-between mb-3">
+            <h3 className="text-[13px] font-semibold">Outfits tried here</h3>
+            <span className="text-[12px] text-muted tabular-nums">{garments.length}</span>
+          </div>
+          {garmentGrid('grid-cols-2')}
         </section>
       </div>
     );
   }
 
+  const count = inactiveHistory.length + garments.length;
+  const stack = inactiveHistory.slice(0, 2);
+
   return (
     <>
-      {/* ---- Floating Dock Button (bottom-right) ---- */}
+      {/* ---- Dock button (bottom-right): the latest photos and how many there are ---- */}
       <AnimatePresence>
         {hasSomethingToShow && (
           <motion.div
             key="dock-button"
-            initial={{ opacity: 0, scale: 0.8, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.8, y: 20 }}
-            className="fixed bottom-6 right-6 z-40"
+            initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 16 }}
+            transition={spring}
+            className="fixed bottom-5 right-4 md:bottom-6 md:right-6 z-40"
           >
-            <button
+            <motion.button
               id="history-dock-button"
+              type="button"
               onClick={() => setIsModalOpen(true)}
-              className="bg-white p-3 rounded-full shadow-lg border border-[#e2e8f0] flex items-center justify-center hover:shadow-xl transition-all relative group"
+              key={`dock-btn-${landed}`}
+              initial={landed && !reduceMotion ? { scale: 1.14 } : false}
+              animate={{ scale: 1 }}
+              transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 14 }}
+              whileTap={reduceMotion ? undefined : { scale: 0.95 }}
+              aria-label={showTabs ? `Photos and outfits (${count})` : `Recent photos (${count})`}
+              className="h-12 pl-1.5 pr-4 rounded-full bg-ink text-white shadow-[0_6px_20px_rgba(26,20,16,0.25)] flex items-center gap-2.5"
             >
-              <div className="absolute -top-2 -right-2 bg-accent text-white text-[11px] font-bold w-5 h-5 flex items-center justify-center rounded-full border-2 border-white">
-                {inactiveHistory.length + garments.length}
-              </div>
-              <Clock className="w-5 h-5 text-accent" />
-              
-              {/* Tooltip */}
-              <div className="absolute right-full mr-3 top-1/2 -translate-y-1/2 bg-gray-900 text-white text-[11px] font-bold py-1 px-2 rounded opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap transition-opacity">
-                {showTabs ? 'Your photos & outfits' : 'Recent Selfies'}
-              </div>
-            </button>
+              <span className="flex -space-x-3">
+                {stack.length ? stack.map((img) => (
+                  <span key={img.id} className="size-9 rounded-full overflow-hidden ring-2 ring-ink bg-soft"><ThumbWithFallback src={img.previewUrl} alt="" label="" /></span>
+                )) : <span className="size-9 rounded-full grid place-items-center bg-white/10"><Shirt className="w-4 h-4" /></span>}
+              </span>
+              <span className="text-[13.5px] font-medium">{showTabs ? 'Photos' : 'Recent'}</span>
+              <span className="min-w-5 h-5 px-1 rounded-full bg-white text-ink text-[11.5px] font-semibold grid place-items-center tabular-nums">{count}</span>
+            </motion.button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -396,217 +470,69 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
       {/* The shop's own confirmation, above the dock's own modal. Rendered outside the
           AnimatePresence below on purpose -- it must never depend on an exit animation to
           leave the screen. See ConfirmDialog for why that matters. */}
-      <ConfirmDialog
-        open={!!confirmState}
-        title={confirmState?.title}
-        lines={confirmState?.lines}
-        confirmLabel={confirmState?.confirmLabel}
-        cancelLabel={confirmState?.cancelLabel}
-        onConfirm={() => settleConfirm(true)}
-        onCancel={() => settleConfirm(false)}
-      />
+      {confirmDialog}
 
-      {/* ---- History Modal ---- */}
+      {/* ---- The dock: a bottom sheet on phones, a centred panel on larger screens ---- */}
       {/**
         * The pointer-events guard lives HERE, on a plain wrapper, and not on the backdrop
-        * inside -- which is the whole point and was wrong on the first attempt.
-        *
-        * AnimatePresence renders an exiting child from the PREVIOUS tree: it keeps the
-        * element exactly as it was when it was removed, with the props it had then. A
-        * state-driven style on that child is therefore frozen at whatever it evaluated to
-        * while the modal was still open, so `isModalOpen ? 'auto' : 'none'` sat there
-        * reading 'auto' for the entire exit. Measured on production: the modal was closed in
-        * state and a full-screen interactive sheet was still over the page.
-        *
-        * This wrapper is not the exiting child, so it re-renders normally and the descendant
-        * backdrop inherits pointer-events: none the instant the modal closes.
-        *
-        * It matters because removal otherwise depends on the exit ANIMATION finishing, and
-        * framer-motion drives that with requestAnimationFrame, which browsers stop firing in
-        * a hidden tab. Put a phone to sleep just after closing the dock and the backdrop
-        * stays: invisible, full-screen, swallowing every tap until the tab is looked at
-        * again. The key on the child fixed a worse version of this; this covers the case
-        * where the animation never gets to run.
+        * inside. AnimatePresence renders an exiting child from the PREVIOUS tree, so a
+        * state-driven style on it stays frozen at 'auto' for the whole exit; and the exit
+        * needs requestAnimationFrame, which a hidden tab stops firing. This wrapper re-renders
+        * normally, so the backdrop stops catching taps the instant the dock closes.
         */}
       <div style={{ pointerEvents: isModalOpen ? 'auto' : 'none' }}>
       <AnimatePresence>
         {isModalOpen && (
-          /* key is REQUIRED, not decoration. AnimatePresence tracks its children by key, and
-             without one it never finishes removing this on exit: the backdrop animated to
-             opacity 0 and then stayed in the DOM, full-screen, with pointer-events auto. The
-             dock looked closed and every click on the page underneath was swallowed by an
-             invisible sheet. Reproduced on all three try-on pages before this line existed. */
+          /* key is REQUIRED: without it AnimatePresence never finishes removing this on exit
+             and an invisible full-screen backdrop swallows every tap on the page. */
           <motion.div
             key="dock-modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+            transition={{ duration: reduceMotion ? 0 : 0.18 }}
+            role="dialog" aria-modal="true" aria-label={showTabs ? 'Your photos and outfits' : 'Recent photos'}
+            className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-ink/40 md:p-4"
             onClick={() => setIsModalOpen(false)}
           >
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh]"
+              initial={reduceMotion ? false : { y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={reduceMotion ? { opacity: 0 } : { y: 40, opacity: 0 }}
+              transition={spring}
+              className="bg-white w-full md:max-w-xl rounded-t-2xl md:rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Header */}
-              <div className="flex items-center justify-between p-4 border-b border-[#e2e8f0]">
-                <div className="flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-accent" />
-                  <h3 className="font-bold text-[#1a202c]">
-                    {showTabs ? 'Your photos' : 'Recent Selfies'}
-                  </h3>
-                </div>
-                <button onClick={() => setIsModalOpen(false)} className="text-muted hover:text-[#1a202c] transition-colors p-1">
+              <div className="md:hidden mx-auto mt-2 h-1 w-10 rounded-full bg-line" aria-hidden="true" />
+              <div className="flex items-center justify-between px-5 pt-3 md:pt-4 pb-2">
+                <h3 className="font-serif text-[22px] leading-tight text-ink">{showTabs ? 'Photos & outfits' : 'Recent photos'}</h3>
+                <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Close" className="size-9 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-paper">
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              
-              {/* Tabs. Shared docks only -- a shopper's own dock has no shop behind it and
-                  nothing to put in a second tab, so it keeps the single list it always had. */}
+
+              {/* Tabs. Shared docks only -- a shopper's own dock has nothing to put in a second tab. */}
               {showTabs && (
-                <div className="flex border-b border-[#e2e8f0] px-4">
-                  <button
-                    onClick={() => setTab('photos')}
-                    className={`flex items-center gap-1.5 py-2.5 px-3 text-[12px] font-bold border-b-2 transition-colors ${tab === 'photos' ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-[#1a202c]'}`}
-                  >
-                    <ImageIcon className="w-3.5 h-3.5" /> My Photos ({inactiveHistory.length})
-                  </button>
-                  <button
-                    onClick={() => setTab('garments')}
-                    className={`flex items-center gap-1.5 py-2.5 px-3 text-[12px] font-bold border-b-2 transition-colors ${tab === 'garments' ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-[#1a202c]'}`}
-                  >
-                    <Shirt className="w-3.5 h-3.5" /> Outfits Tried ({garments.length})
-                  </button>
+                <div className="flex gap-5 px-5 border-b border-line" role="tablist">
+                  {[['photos', `Photos (${inactiveHistory.length})`], ['garments', `Outfits tried (${garments.length})`]].map(([id, label]) => (
+                    <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+                      className={`relative py-2.5 text-[13.5px] font-medium ${tab === id ? 'text-ink' : 'text-muted hover:text-ink'}`}>
+                      {label}
+                      {tab === id && <motion.span layoutId="dock-tab-line" transition={spring} className="absolute left-0 right-0 -bottom-px h-0.5 bg-ink" />}
+                    </button>
+                  ))}
                 </div>
               )}
 
-              {/* Body */}
-              <div className="p-4 overflow-y-auto">
-                <p className="text-muted text-[12px] mb-4">
+              <div className="px-5 py-4 overflow-y-auto">
+                <p className="text-[12.5px] text-muted mb-3">
                   {showTabs
                     ? (tab === 'photos'
-                        ? 'Pick a photo to try on another outfit. Your photos disappear 20 minutes after you last use one.'
-                        : 'Outfits people have tried on here. Pick one to see it on you.')
-                    : 'Select a previous photo to reuse it instantly. Photos automatically expire 20 minutes after their last use.'}
+                        ? 'Tap a photo to try another outfit on it. Photos go 20 minutes after they were last used.'
+                        : 'Outfits tried on here, on any device. Tap one to open it.')
+                    : 'Tap a photo to use it again. Photos go 20 minutes after they were last used.'}
                 </p>
-
-                {showTabs && tab === 'garments' ? (
-                  garments.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-8 text-center">
-                      <Shirt className="w-12 h-12 text-[#e2e8f0] mb-3" />
-                      <p className="text-muted text-sm">No outfits tried yet.</p>
-                      <p className="text-[#cbd5e0] text-[11px] mt-1">An outfit shows up here once someone has tried it on.</p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                      {/* Laid out exactly like a photograph card below: the picture, then a
-                          row with the two things you can do to it, always visible rather than
-                          revealed on hover. The whole card used to be one big button, so there
-                          was nowhere to put Delete and no way to tell a tap meant to open the
-                          garment from a tap meant to remove it. */}
-                      {garments.map(garment => (
-                        <div
-                          key={garment.id}
-                          className="relative rounded-lg overflow-hidden border border-[#e2e8f0] bg-[#f7fafc]"
-                        >
-                          <div className="aspect-[3/4] overflow-hidden bg-white">
-                            <ThumbWithFallback
-                              src={garment.imageUrl}
-                              alt={garment.title}
-                              label="Outfit image gone"
-                              icon={Shirt}
-                            />
-                          </div>
-
-                          {/* How many people have tried it -- the reason this list is worth
-                              looking at rather than just opening the catalogue. */}
-                          <div className="absolute top-1.5 left-1.5 bg-black/60 backdrop-blur-md text-white text-[11px] font-bold px-1.5 py-0.5 rounded">
-                            {garment.tryOnCount} {garment.tryOnCount === 1 ? 'try-on' : 'try-ons'}
-                          </div>
-
-                          <div className="p-2 border-t border-[#e2e8f0]">
-                            <p className="text-[11px] font-bold text-[#1a202c] truncate">{garment.title}</p>
-                            <p className="text-[11px] text-muted">{sinceLabel(garment.lastTriedAt)}</p>
-                          </div>
-
-                          <div className="flex items-center border-t border-[#e2e8f0]">
-                            <button
-                              onClick={() => handlePickGarment(garment)}
-                              disabled={busy}
-                              title={busy ? BUSY_HINT : undefined}
-                              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-[11px] font-bold text-accent hover:bg-[#fffaf0] transition-colors disabled:text-[#cbd5e0] disabled:hover:bg-transparent disabled:cursor-not-allowed"
-                            >
-                              <Shirt className="w-3 h-3" /> Try This
-                            </button>
-                            <div className="w-[1px] h-6 bg-[#e2e8f0]"></div>
-                            <button
-                              onClick={() => handleDeleteGarment(garment)}
-                              disabled={busy}
-                              title={busy ? BUSY_HINT : undefined}
-                              className="flex items-center justify-center gap-1 px-3 py-2 text-[11px] font-bold text-red-500 hover:bg-red-50 transition-colors disabled:text-[#cbd5e0] disabled:hover:bg-transparent disabled:cursor-not-allowed"
-                            >
-                              <Trash2 className="w-3 h-3" /> Delete
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )
-                ) : inactiveHistory.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-8 text-center">
-                    <ImageIcon className="w-12 h-12 text-[#e2e8f0] mb-3" />
-                    <p className="text-muted text-sm">{showTabs ? 'No other photos yet.' : 'No recent photos found.'}</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {inactiveHistory.map(img => {
-                      const timeElapsed = now - img.lastUsedAt;
-                      const timeRemainingMs = Math.max(0, EXPIRY_MS - timeElapsed);
-                      const minsRemaining = Math.ceil(timeRemainingMs / 60000);
-                      
-                      return (
-                        <div 
-                          key={img.id}
-                          className="relative rounded-lg overflow-hidden border border-[#e2e8f0] bg-[#f7fafc]"
-                        >
-                          {/* Image thumbnail */}
-                          <div className="aspect-[3/4] overflow-hidden">
-                            <ThumbWithFallback src={img.previewUrl} alt="A photo in the dock" label="Photo gone" />
-                          </div>
-                          
-                          {/* Expiry Badge */}
-                          <div className="absolute top-1.5 left-1.5 bg-black/60 backdrop-blur-md text-white text-[11px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1">
-                            <Clock className="w-3 h-3" /> {minsRemaining}m
-                          </div>
-
-                          {/* Action buttons — ALWAYS visible, separate from the image */}
-                          <div className="flex items-center border-t border-[#e2e8f0]">
-                            <button
-                              onClick={() => handlePromote(img.id)}
-                              disabled={busy}
-                              title={busy ? BUSY_HINT : undefined}
-                              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-[11px] font-bold text-accent hover:bg-[#fffaf0] transition-colors disabled:text-[#cbd5e0] disabled:hover:bg-transparent disabled:cursor-not-allowed"
-                            >
-                              <RotateCcw className="w-3 h-3" /> {showTabs ? 'Use This' : 'Use Photo'}
-                            </button>
-                            <div className="w-[1px] h-6 bg-[#e2e8f0]"></div>
-                            <button
-                              onClick={() => handleDelete(img.id)}
-                              disabled={busy}
-                              title={busy ? BUSY_HINT : undefined}
-                              className="flex items-center justify-center gap-1 px-3 py-2 text-[11px] font-bold text-red-500 hover:bg-red-50 transition-colors disabled:text-[#cbd5e0] disabled:hover:bg-transparent disabled:cursor-not-allowed"
-                            >
-                              <Trash2 className="w-3 h-3" /> Delete
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                {showTabs && tab === 'garments' ? garmentGrid('grid-cols-2 sm:grid-cols-3') : photoGrid('grid-cols-2 sm:grid-cols-3')}
               </div>
             </motion.div>
           </motion.div>
