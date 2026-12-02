@@ -57,25 +57,27 @@ export function toPiece(p) {
 
 /** One piece from Inventory's kiosk catalogue, in the shape the screen uses. */
 function fromCatalogue(p) {
-  const colours = (p.colours ?? []).map(c => ({ colourName: c.name || null, colourHex: c.hex || null, variantCode: c.variantCode || null, variantCodes: c.variantCode ? [c.variantCode] : [], imageUrl: c.photo || c.garment?.front || null }))
+  const colours = (p.colours ?? []).map(c => ({ colourName: c.name || null, colourHex: c.hex || null, variantCode: c.variantCode || null, variantCodes: c.variantCode ? [c.variantCode] : [], imageUrl: c.photo || c.garment?.front || null, price: c.price ?? null }))
     .filter(c => c.imageUrl);
   if (!colours.length) return null;
-  return { productCode: p.productCode, title: p.title, dressType: p.dressType, price: p.price ?? colours[0]?.price ?? null, imageUrl: colours[0].imageUrl, colours };
+  const { colours: _c, ...attrs } = p;
+  return { ...attrs, productCode: p.productCode, title: p.title, dressType: p.dressType, price: p.price ?? colours[0]?.price ?? null, imageUrl: colours[0].imageUrl, colours };
 }
 
 /** A page of the shop's pieces that can be tried on, plus the filter counts on page 1. */
-export async function pieces(slug, { page = 1, dressType, colour, limit = 24 } = {}) {
+export async function pieces(slug, { page = 1, dressType, colour, filters = {}, limit = 24 } = {}) {
   if (kioskToken) {
     const q = new URLSearchParams({ page: String(page), pageSize: String(Math.min(limit, 48)) });
     if (dressType) q.set('dressType', dressType);
     if (colour) q.set('colour', colour);
+    for (const [k, v] of Object.entries(filters)) if (v) q.set(k, v);
     const r = await ours(`/api/kiosk/catalogue?${q}`, { token: kioskToken });
     if (r.status === 0) throw new Error('offline');
     if (r.status >= 400) { const e = new Error(r.body?.message || 'The shop list could not be loaded.'); e.status = r.status; throw e; }
     const d = r.body || {};
     const items = (d.items ?? []).map(fromCatalogue).filter(Boolean);
     const total = d.total ?? items.length;
-    return { items, hasMore: (d.page ?? page) * (d.pageSize ?? limit) < total, total, counts: d.counts ? { dressType: d.counts.dressTypes ?? {}, colour: d.counts.colours ?? {} } : null };
+    return { items, hasMore: (d.page ?? page) * (d.pageSize ?? limit) < total, total, counts: d.counts ? { dressType: d.counts.dressTypes ?? {}, colour: d.counts.colours ?? {} } : null, facets: Array.isArray(d.facets) ? d.facets : null, version: d.version || null };
   }
   const q = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (dressType) q.set('dressType', dressType);
@@ -206,6 +208,13 @@ export async function kioskStillOn(token) {
   if (r.status === 0 || r.status >= 500) return { offline: true };
   if (r.status === 401) return { signedOut: true, expired: r.body?.error === 'KIOSK_EXPIRED' };
   return { ok: true, shop: r.body?.shop };
+}
+
+/** The shop list's version; null when it can't be read (the screen just keeps what it has). */
+export async function catalogueVersion() {
+  if (!kioskToken) return null;
+  const r = await ours('/api/kiosk/catalogue/version', { token: kioskToken });
+  return r.status === 200 ? r.body?.version || null : null;
 }
 
 export async function renewKiosk(token) {

@@ -7,6 +7,7 @@ import { uploadSelfie } from '../../utils/imageUpload';
 import * as api from './kioskApi';
 import KioskCamera from './KioskCamera';
 import KioskQr from './KioskQr';
+import KioskFilters from './KioskFilters';
 import { looksLink } from './looksLink';
 import { NumberPad, Digits } from './NumberPad';
 import { BrandLoader } from '../../components/RouteLoading';
@@ -181,11 +182,15 @@ function PinDress({ filled, of, dressed }) {
 function Kiosk({ clientId, slug, token, onSignOut }) {
   const reduce = useReducedMotion();
   api.setKioskToken(token);
-  useEffect(() => () => api.setKioskToken(null), []);
+  // Set during render (so the very first load already uses it) and again in an effect, so a
+  // dev double-mount, whose cleanup clears it, can never leave the kiosk signed out of its own calls.
+  useEffect(() => { api.setKioskToken(token); return () => api.setKioskToken(null); }, [token]);
   const [shop, setShop] = useState(null);
   const [catalogue, setCatalogue] = useState({ items: [], hasMore: false, page: 1, loading: true, error: null });
   const [types, setTypes] = useState([]);
   const [colours, setColours] = useState([]);
+  const [facets, setFacets] = useState(null);            // Inventory's filters, when it sends them
+  const [extra, setExtra] = useState({});                // chosen values for the other filters (occasion, fabric, budget…)
   const [type, setType] = useState('');
   const [colour, setColour] = useState('');
   const [view, setView] = useState('rail'); // rail | grid
@@ -204,6 +209,7 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
   const lastTouch = useRef(Date.now());
   const needsNumber = useRef(null);
   const gridRef = useRef(null);
+  const drawnVersion = useRef(null);
   sessionRef.current = session;
 
   const patchPick = useCallback((key, change) => setSession(s => ({ ...s, picks: s.picks.map(p => (p.key === key ? { ...p, ...change } : p)) })), []);
@@ -215,7 +221,8 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
   const load = useCallback(async (page, replace) => {
     setCatalogue(c => ({ ...c, loading: true, error: null }));
     try {
-      const r = await api.pieces(slug, { page, dressType: type, colour });
+      const r = await api.pieces(slug, { page, dressType: type, colour, filters: extra });
+      if (page === 1) { setFacets(r.facets); drawnVersion.current = r.version || drawnVersion.current; }
       setCatalogue(c => {
         const items = replace ? r.items : [...c.items, ...r.items.filter(i => !c.items.some(x => x.productCode === i.productCode))];
         return { items, hasMore: r.hasMore && r.items.length > 0 && items.length < (r.total ?? Infinity), page, loading: false, error: null };
@@ -227,8 +234,74 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
     } catch (e) {
       setCatalogue(c => ({ ...c, loading: false, error: e.message === 'offline' ? 'offline' : 'failed' }));
     }
-  }, [slug, type, colour]);
-  useEffect(() => { load(1, true); }, [load]);
+  }, [slug, type, colour, extra]); // eslint-disable-line react-hooks/exhaustive-deps
+  /*
+   * Instant filters. When Inventory sends facets (its new catalogue), the kiosk fetches the shop's
+   * whole list once and filters it right here, so switching a colour or category is immediate instead
+   * of a round trip through two servers. Counts are worked out here the same way Inventory does:
+   * each value counts the pieces you'd see with it, given the OTHER chosen filters. A shop too big to
+   * hold (over ~400 pieces), or an older Inventory without facets, filters on the server as before.
+   */
+  const [mode, setMode] = useState('unknown');           // unknown | local | server
+  const [all, setAll] = useState(null);
+  const [baseFacets, setBaseFacets] = useState(null);
+  const loadAll = useCallback(async () => {
+    try {
+      const first = await api.pieces(slug, { page: 1, limit: 48 });
+      if (!first.facets) { setMode('server'); return; }
+      let items = first.items, page = 1, more = first.hasMore;
+      while (more && page < 8) { page += 1; const r = await api.pieces(slug, { page, limit: 48 }); items = [...items, ...r.items.filter(i => !items.some(x => x.productCode === i.productCode))]; more = r.hasMore && r.items.length > 0; }
+      if (more) { setMode('server'); return; }
+      drawnVersion.current = first.version || drawnVersion.current;
+      setBaseFacets(first.facets); setAll(items); setMode('local');
+      if (first.counts) {
+        setTypes(Object.entries(first.counts.dressType ?? {}).filter(([t, n]) => n > 0 && api.isTryOnType(t)).map(([t]) => t));
+        setColours(Object.entries(first.counts.colour ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([c]) => c));
+      }
+    } catch (e) {
+      setCatalogue(c => ({ ...c, loading: false, error: e.message === 'offline' ? 'offline' : 'failed' }));
+    }
+  }, [slug]);
+  useEffect(() => { loadAll(); }, [loadAll]);
+  useEffect(() => { if (mode === 'server') load(1, true); }, [load, mode]);
+
+  // local mode: filter and count on the screen, instantly
+  useEffect(() => {
+    if (mode !== 'local' || !all) return;
+    const chosen = { dressType: type, colour, ...extra };
+    const has = (vals, want) => vals.some(v => String(v ?? '').toLowerCase() === String(want).toLowerCase());
+    const matchOne = (item, key, raw) => {
+      if (!raw) return true;
+      return String(raw).split(',').map(x => x.trim()).filter(Boolean).some(want => {
+        if (key === 'dressType') return has([item.dressType, item.category], want);
+        if (key === 'colour') return has(item.colours.map(c => c.colourName), want);
+        if (key === 'price') {
+          const [lo, hi] = want.split('-').map(n => (n === '' ? null : Number(n)));
+          const prices = [item.price, item.priceMax, ...item.colours.map(c => c.price)].filter(n => typeof n === 'number');
+          return prices.some(p => p >= (lo ?? 0) && (hi == null || p < hi));
+        }
+        const v = item[key] ?? item[key + 's'];
+        return Array.isArray(v) ? has(v, want) : has([v], want);
+      });
+    };
+    const matches = (item, ch) => Object.entries(ch).every(([k, v]) => matchOne(item, k, v));
+    const items = all.filter(i => matches(i, chosen));
+    setCatalogue({ items, hasMore: false, page: 1, loading: false, error: null });
+    setFacets((baseFacets || []).map(f => ({ ...f, values: f.values.map(v => ({ ...v, count: all.filter(i => matches(i, { ...chosen, [f.key]: v.value })).length })) })));
+  }, [mode, all, baseFacets, type, colour, extra]);
+
+  // Instant updates: while the home screen shows, ask Inventory every 4 s whether the shop's list
+  // changed (a new piece, a sold-out colour, a new occasion…) and redraw only when it did.
+  useEffect(() => {
+    if (screen !== 'home') return undefined;
+    let live = true;
+    const t = setInterval(async () => {
+      if (document.hidden) return;
+      const v = await api.catalogueVersion();
+      if (live && v && drawnVersion.current && v !== drawnVersion.current) { drawnVersion.current = v; if (mode === 'local') loadAll(); else load(1, true); }
+    }, 4000);
+    return () => { live = false; clearInterval(t); };
+  }, [screen, load, loadAll, mode]);
 
   /* ── online / offline ── */
   useEffect(() => {
@@ -248,7 +321,7 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
     running.current = false;
     setSession(fresh());
     setColourFor(null); setConfirmDelete(false); setStillThere(null); setAt(0);
-    setType(''); setColour(''); setView('rail');
+    setType(''); setColour(''); setExtra({}); setView('rail');
     (gridRef.current?.closest('.k-home') || gridRef.current)?.scrollTo?.({ top: 0 });
   }, []);
 
@@ -397,9 +470,17 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
     for (const p of catalogue.items) for (const c of p.colours) if (c.colourName) seen.set(c.colourName.toLowerCase(), c.colourName);
     setTypeColours([...seen.values()]);
   }, [type, colour, catalogue.items, catalogue.loading]);
-  const shownColours = typeColours
+  const facetOf = (key) => facets?.find(f => f.key === key) || null;
+  const typeFacet = facetOf('dressType'), colourFacet = facetOf('colour');
+  const otherFacets = (facets || []).filter(f => f.key !== 'dressType' && f.key !== 'colour' && f.values?.length);
+  const countOf = (facet, v) => facet?.values.find(x => String(x.value).toLowerCase() === String(v).toLowerCase())?.count;
+  const shownColours = colourFacet ? colourFacet.values.map(x => x.value) : typeColours
     ? colours.filter(c => typeColours.some(t => t.toLowerCase() === c.toLowerCase()) || c === colour)
     : colours;
+  const shownTypes = typeFacet ? typeFacet.values.map(x => x.value) : types;
+  const colourHex = (c) => colourFacet?.values.find(x => x.value === c)?.hex || hexOf(c);
+  const anyFilter = !!(type || colour || Object.values(extra).some(Boolean));
+  const clearAll = () => { setType(''); setColour(''); setExtra({}); };
   const results = done.map(p => ({ url: p.url, title: p.title, colourName: p.colourName }));
 
   return (
@@ -427,13 +508,14 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
               {shop?.name && <span className="k-rail-shop k-serif">{shop.name}</span>}
             </header>
             <div className="k-home-body" ref={gridRef}>
+              <div className="k-left">
               <h1 className="k-rail-title k-serif">{view === 'rail' ? `Browse the rail. Pick up to ${MAX_PICKS}.` : `Pick up to ${MAX_PICKS} pieces.`}</h1>
               <p className="k-sub k-rail-sub">{view === 'rail' ? 'Swipe along. Tap the piece in front to try it on.' : 'Tap the pieces you like.'} One photo dresses you in all of them.</p>
 
-              {types.length > 1 && (
+              {shownTypes.length > 1 && (
                 <nav className="k-rail-types" role="radiogroup" aria-label="Type">
-                  {[['', 'Everything'], ...types.map(t => [t, titleCase(t) + (/s$/i.test(t) ? '' : 's')])].map(([v, label]) => (
-                    <button key={v || 'all'} type="button" role="radio" aria-checked={type === v} onClick={() => { setType(v); setColour(''); }}
+                  {[['', 'Everything'], ...shownTypes.map(t => [t, titleCase(t) + (/s$/i.test(t) ? '' : 's')])].map(([v, label]) => (
+                    <button key={v || 'all'} type="button" role="radio" aria-checked={type === v} disabled={!!v && countOf(typeFacet, v) === 0 && type !== v} onClick={() => { setType(v); if (!facets) setColour(''); }}
                       className={`k-rail-type k-serif ${type === v ? 'k-rail-type-on' : ''}`}>
                       {label}{type === v && <motion.span layoutId="k-type-line" className="k-rail-type-line" />}
                     </button>
@@ -447,12 +529,17 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
                     <span className="k-swatch-dot k-swatch-all" /><span className="k-swatch-name">Any</span>
                   </button>
                   {shownColours.map(c => (
-                    <button key={c} type="button" role="radio" aria-checked={colour === c} onClick={() => setColour(colour === c ? '' : c)} className={`k-swatch ${colour === c ? 'k-swatch-on' : ''}`}>
-                      <span className="k-swatch-dot" style={{ background: hexOf(c) }} /><span className="k-swatch-name">{titleCase(c)}</span>
+                    <button key={c} type="button" role="radio" aria-checked={colour === c} disabled={countOf(colourFacet, c) === 0 && colour !== c} onClick={() => setColour(colour === c ? '' : c)} className={`k-swatch ${colour === c ? 'k-swatch-on' : ''}`}>
+                      <span className="k-swatch-dot" style={{ background: colourHex(c) }} /><span className="k-swatch-name">{titleCase(c)}</span>
                     </button>
                   ))}
                 </div>
               )}
+
+              {otherFacets.length > 0 && (
+                <KioskFilters facets={otherFacets} extra={extra} setExtra={setExtra} pool={all || catalogue.items} reduce={reduce} anyFilter={anyFilter} onClearAll={clearAll} />
+              )}
+              </div>
 
               {catalogue.items.length > 0 && view === 'grid' && (
                 <ul className="k-grid k-grid-view">
@@ -463,6 +550,7 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
                           {isPicked(p.productCode) && <span className="k-tick"><Check className="k-ico" /></span>}
                         </span>
                         <span className="k-tile-name k-serif">{p.title}</span>
+                        <span className="k-code">Code {p.productCode}</span>
                         <span className="k-hang-dots k-tile-dots">
                           {p.colours.slice(0, 5).map(c => <span key={c.variantCode || c.colourName} style={{ background: c.colourHex || cssColour(c.colourName) }} />)}
                           <em>{p.colours.length > 1 ? `${p.colours.length} colours` : (p.colours[0]?.colourName || titleCase(p.dressType))}</em>
@@ -488,8 +576,8 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
               )}
               {!catalogue.loading && !catalogue.error && catalogue.items.length === 0 && (
                 <div className="k-empty">
-                  <p className="k-sub">{type || colour ? 'Nothing on the rail in this choice just now.' : 'The rail is empty for now. Please ask the staff.'}</p>
-                  {(type || colour) && <button type="button" className="k-btn k-quiet" onClick={() => { setType(''); setColour(''); }}>Show everything</button>}
+                  <p className="k-sub">{anyFilter ? 'Nothing on the rail in this choice just now.' : 'The rail is empty for now. Please ask the staff.'}</p>
+                  {anyFilter && <button type="button" className="k-btn k-quiet" onClick={clearAll}>Show everything</button>}
                 </div>
               )}
               <div className="k-tray-space" />
@@ -707,6 +795,7 @@ function Rail({ items, isPicked, onPick, onNearEnd, reduce }) {
               </div>
               <div className="k-hang-info">
                 <p className="k-hang-name k-serif">{p.title}</p>
+                <p className="k-code">Code {p.productCode}</p>
                 <p className="k-hang-dots" aria-label={`${p.colours.length} colour${p.colours.length === 1 ? '' : 's'}`}>
                   {p.colours.slice(0, 6).map(c => <span key={c.variantCode || c.colourName} style={{ background: c.colourHex || cssColour(c.colourName) }} title={c.colourName || ''} />)}
                   <em>{p.colours.length > 1 ? `${p.colours.length} colours` : (p.colours[0]?.colourName || titleCase(p.dressType))}</em>
