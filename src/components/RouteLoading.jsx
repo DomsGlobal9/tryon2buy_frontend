@@ -50,7 +50,7 @@ export function BrandLoader({ full = false, lines = LINES }) {
           {/* the saree, draping down inside the form's outline */}
           <g clipPath="url(#form)">
             <rect x="0" y="0" width="120" height="160" fill="#f3ede4" />
-            <AnimatePresence initial={false}>
+            <AnimatePresence>
               <motion.g key={c}
                 initial={reduce ? false : { clipPath: 'inset(0 0 100% 0)' }} animate={{ clipPath: 'inset(0 0 0% 0)' }}
                 exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 1.1, ease: [0.65, 0, 0.35, 1] }}>
@@ -70,7 +70,7 @@ export function BrandLoader({ full = false, lines = LINES }) {
           <path d={FORM} fill="none" stroke="#1a1410" strokeWidth="1.6" strokeLinejoin="round" />
         </svg>
         <div className="h-7 mt-3">
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             <motion.p key={i} className="text-[16px] md:text-[18px] text-ink/70 font-serif italic"
               initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.3 }}>{lines[i]}</motion.p>
