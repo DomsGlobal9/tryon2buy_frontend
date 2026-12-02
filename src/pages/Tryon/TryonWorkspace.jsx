@@ -283,11 +283,11 @@ export default function TryonWorkspace({ onExit }) {
       .then((res) => {
         if (!res.ok) throw new Error(String(res.status));
         setIsSaved(true);
-        setRestoredNote('The look you made as a guest is saved to your library.');
+        setRestoredNote('The look you made as a guest is saved to your gallery.');
       })
       .catch(() => {
         setCurrentGenerationId(look.generationId);
-        setRestoredNote('Here is the look you made as a guest. Press Save to library to keep it.');
+        setRestoredNote('Here is the look you made as a guest. Press Save to gallery to keep it.');
       });
     // Runs once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -823,7 +823,11 @@ export default function TryonWorkspace({ onExit }) {
           }} className="h-11 px-4 rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark">Create free account</button>
         </>}
       >
-        Create a free merchant account and this look is saved to your gallery straight away, with a link you can send to customers.
+        <p>Create a free merchant account and this look is saved to your gallery straight away, with a link you can send to customers.</p>
+        <button type="button" onClick={() => {
+          keepGuestLook({ generationId: currentGenerationId, resultImageUrl, category });
+          navigate('/login', { state: { isLogin: true, returnTo: '/workspace' } });
+        }} className="mt-3 text-[13.5px] font-medium text-accent hover:underline underline-offset-2">I already have an account, sign in</button>
       </Dialog>
       {/* Sample Materials Modal */}
       <SampleWorkspaceModal

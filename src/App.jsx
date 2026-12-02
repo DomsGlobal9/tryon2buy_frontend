@@ -3,22 +3,31 @@ import React, { lazy, Suspense } from 'react';
 // downloaded in full before a phone could show anything.
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { getVendorToken, isGuestMode, loginPath, isB2B } from './utils/auth';
-const TryonWorkspace = lazy(() => import('./pages/Tryon/TryonWorkspace'));
-const VendorGallery = lazy(() => import('./pages/Tryon/VendorGallery'));
-const CustomerTryon = lazy(() => import('./pages/Tryon/CustomerTryon'));
-const CustomerGallery = lazy(() => import('./pages/Tryon/CustomerGallery'));
+const loadTryonWorkspace = () => import('./pages/Tryon/TryonWorkspace');
+const TryonWorkspace = lazy(loadTryonWorkspace);
+const loadVendorGallery = () => import('./pages/Tryon/VendorGallery');
+const VendorGallery = lazy(loadVendorGallery);
+const loadCustomerTryon = () => import('./pages/Tryon/CustomerTryon');
+const CustomerTryon = lazy(loadCustomerTryon);
+const loadCustomerGallery = () => import('./pages/Tryon/CustomerGallery');
+const CustomerGallery = lazy(loadCustomerGallery);
 // A scanned tag opens the try-on LIST (28 Oct): scan more tags, one photo, try them all on.
 const TryOnList = lazy(() => import('./pages/Tryon/TryOnList'));
 // The shop-floor kiosk (Dec 2026): a big screen with a camera; and the page its QR opens on a phone.
 const KioskPage = lazy(() => import('./pages/Kiosk/KioskPage'));
 const LooksPage = lazy(() => import('./pages/Kiosk/LooksPage'));
 
-const VendorAuth = lazy(() => import('./pages/Tryon/VendorAuth'));
+const loadVendorAuth = () => import('./pages/Tryon/VendorAuth');
+const VendorAuth = lazy(loadVendorAuth);
 const ClientAuth = lazy(() => import('./pages/Vendor/ClientAuth'));
-const VendorCatalog = lazy(() => import('./pages/Vendor/VendorCatalog'));
-const KioskSettings = lazy(() => import('./pages/Vendor/KioskSettings'));
-const VendorUpload = lazy(() => import('./pages/Vendor/VendorUpload'));
-const VendorTryon = lazy(() => import('./pages/Vendor/VendorTryon'));
+const loadVendorCatalog = () => import('./pages/Vendor/VendorCatalog');
+const VendorCatalog = lazy(loadVendorCatalog);
+const loadKioskSettings = () => import('./pages/Vendor/KioskSettings');
+const KioskSettings = lazy(loadKioskSettings);
+const loadVendorUpload = () => import('./pages/Vendor/VendorUpload');
+const VendorUpload = lazy(loadVendorUpload);
+const loadVendorTryon = () => import('./pages/Vendor/VendorTryon');
+const VendorTryon = lazy(loadVendorTryon);
 import Landing from './pages/Landing/Landing';
 const AboutUs = lazy(() => import('./pages/Landing/AboutUs'));
 const SareeTryOn = lazy(() => import('./pages/Landing/Categories/SareeTryOn'));
@@ -31,6 +40,10 @@ const BlogPost = lazy(() => import('./pages/Landing/BlogPost'));
 const PrivacyPolicy = lazy(() => import('./pages/Landing/Legal').then(m => ({ default: m.PrivacyPolicy })));
 const TermsOfService = lazy(() => import('./pages/Landing/Legal').then(m => ({ default: m.TermsOfService })));
 import ErrorScreen from './components/ErrorScreen';
+import RouteLoading, { warmPages } from './components/RouteLoading';
+
+// The app pages people move between, fetched quietly once the first page is up.
+warmPages([loadTryonWorkspace, loadVendorGallery, loadCustomerTryon, loadCustomerGallery, loadVendorCatalog, loadKioskSettings, loadVendorUpload, loadVendorTryon, loadVendorAuth]);
 
 // Authentication Guard for Vendor Interface
 // A login that has EXPIRED no longer counts -- it used to, because only the token's presence
@@ -54,7 +67,7 @@ export default function App() {
   return (
     <Router>
       <div className="w-full min-h-screen bg-[#ede8df]">
-        <Suspense fallback={<div className="min-h-screen bg-[#faf7f2]" />}>
+        <Suspense fallback={<RouteLoading />}>
         <Routes>
           {/* Public Landing */}
           <Route path="/" element={<Landing />} />

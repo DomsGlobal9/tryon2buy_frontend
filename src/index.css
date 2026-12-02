@@ -34,6 +34,32 @@
 @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 @media (prefers-reduced-motion: reduce) { .shimmer { animation: none; } }
 
+/* Page loading: a needle sews a running stitch under the logo (RouteLoading). */
+.stitch-logo { animation: stitch-breathe 2.2s ease-in-out infinite; }
+@keyframes stitch-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .72; } }
+.stitch-run { stroke-dashoffset: 0; animation: stitch-sew 2s linear infinite; clip-path: inset(0 100% 0 0); }
+@keyframes stitch-sew {
+  0% { clip-path: inset(0 100% 0 0); }
+  75% { clip-path: inset(0 0 0 0); }
+  92% { clip-path: inset(0 0 0 0); opacity: 1; }
+  100% { clip-path: inset(0 0 0 0); opacity: 0; }
+}
+.stitch-needle { animation: stitch-needle 2s linear infinite; }
+@keyframes stitch-needle {
+  0% { transform: translate(-8px, 0); }
+  10% { transform: translate(14px, 3px); } 20% { transform: translate(36px, -2px); }
+  30% { transform: translate(58px, 3px); } 40% { transform: translate(80px, -2px); }
+  50% { transform: translate(102px, 3px); } 60% { transform: translate(124px, -2px); }
+  70% { transform: translate(146px, 3px); } 80% { transform: translate(196px, 0); opacity: 1; }
+  100% { transform: translate(214px, 0); opacity: 0; }
+}
+.stitch-word { animation: stitch-word .45s ease-out; }
+@keyframes stitch-word { from { opacity: .45; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .stitch-logo, .stitch-needle, .stitch-word { animation: none; }
+  .stitch-run { animation: none; clip-path: none; }
+}
+
 :root {
   font-family: var(--font-sans);
 }
