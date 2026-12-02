@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Clock, Trash2, Image as ImageIcon, X, RotateCcw, Shirt } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ConfirmDialog from './ConfirmDialog';
+import { useEscape } from '../utils/useEscape';
 import ThumbWithFallback from './ThumbWithFallback';
 import { createPhotoDock, toPreview } from '../utils/photoDock';
 
@@ -55,6 +56,7 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
   const EXPIRY_MS = activeDock.expiryMs;
   const [history, setHistory] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  useEscape(isModalOpen, () => setIsModalOpen(false));
 
   /**
    * A promise-shaped replacement for window.confirm.
@@ -439,7 +441,7 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+            role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
             onClick={() => setIsModalOpen(false)}
           >
             <motion.div

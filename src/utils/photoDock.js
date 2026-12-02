@@ -158,7 +158,8 @@ function remoteDock({ apiUrl, getToken, retentionMs }) {
 
     if (!res.ok) {
       // Detail to the console, never to the person -- the same rule the try-on pages follow.
-      console.error('[photoDock] request failed', path, res.status);
+      // Background beats (touch) can 404 when the outfit was removed elsewhere -- normal, not a fault.
+      (background ? console.warn : console.error)('[photoDock] request failed', path, res.status);
       throw new Error(`dock request failed: ${res.status}`);
     }
 

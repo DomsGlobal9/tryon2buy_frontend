@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../config';
+import { useEscape } from '../utils/useEscape';
 import { User, Building2, Briefcase, Phone, Save, Loader2, CheckCircle2, Mail, X, Info } from 'lucide-react';
 
 export default function VendorProfileModal({ isOpen, onClose }) {
+  useEscape(isOpen, onClose);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
@@ -90,7 +92,7 @@ export default function VendorProfileModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#1a1410]/40 backdrop-blur-sm font-sans">
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#1a1410]/40 backdrop-blur-sm font-sans">
       <div 
         className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden relative animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}

@@ -1,3 +1,4 @@
+import TypeFilter from '../../components/ui/TypeFilter';
 import React, { useState, useEffect } from 'react';
 import { Search, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -117,14 +118,7 @@ const VendorCatalog = () => {
             className="w-full h-10 pl-9 pr-3 rounded-lg border border-line bg-paper text-[14px] placeholder:text-muted focus:outline-none focus:border-ink"
           />
         </label>
-        <div className="flex rounded-lg border border-line overflow-x-auto no-scrollbar w-full md:w-auto">
-          {['ALL', ...categories].map((cat, i) => (
-            <button key={cat} type="button" onClick={() => setSelectedCategory(cat)}
-              className={`px-3.5 h-9 text-[13px] whitespace-nowrap ${i ? 'border-l border-line' : ''} ${selectedCategory === cat ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}>
-              {cat === 'ALL' ? 'All' : categoryLabel(cat)}
-            </button>
-          ))}
-        </div>
+        <TypeFilter className="w-full sm:w-fit" types={categories} value={selectedCategory} onChange={setSelectedCategory} />
         <span className="md:ml-auto text-[13px] text-muted">{filteredProducts.length} {filteredProducts.length === 1 ? 'product' : 'products'}</span>
       </div>
 

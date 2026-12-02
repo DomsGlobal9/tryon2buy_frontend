@@ -1,3 +1,4 @@
+import TypeFilter from '../../components/ui/TypeFilter';
 import { useState, useEffect, useMemo } from 'react';
 import { API_URL } from '../../config';
 import { useNavigate } from 'react-router-dom';
@@ -6,6 +7,7 @@ import { getVendorToken, clearVendorSession } from '../../utils/auth';
 import { categoryLabel } from '../../utils/categories';
 import { GridSkeleton } from '../../components/Skeleton';
 import { thumb } from '../../utils/thumb';
+import { useEscape } from '../../utils/useEscape';
 import AppBar, { BarButton } from '../../components/ui/AppBar';
 import Dialog from '../../components/ui/Dialog';
 
@@ -22,6 +24,7 @@ export default function VendorGallery() {
   const [copiedId, setCopiedId] = useState(null);
   const [galleryCopied, setGalleryCopied] = useState(false);
   const [previewGen, setPreviewGen] = useState(null);
+  useEscape(!!previewGen, () => setPreviewGen(null));
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -141,16 +144,7 @@ export default function VendorGallery() {
       </div>
 
       <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 md:px-6 py-5">
-        <div className="flex overflow-x-auto no-scrollbar mb-5">
-          <div className="inline-flex rounded-lg border border-line bg-white overflow-hidden shrink-0">
-            {['ALL', ...TYPES].map((t, i) => (
-              <button key={t} type="button" onClick={() => setType(t)}
-                className={`px-3.5 py-2 text-[13px] whitespace-nowrap transition-colors ${i ? 'border-l border-line' : ''} ${type === t ? 'bg-ink text-white' : 'text-muted hover:text-ink hover:bg-paper'}`}>
-                {t === 'ALL' ? 'All' : categoryLabel(t)}
-              </button>
-            ))}
-          </div>
-        </div>
+        <TypeFilter className="mb-5" types={TYPES} value={type} onChange={setType} />
 
         {loading ? (
           <div className="flex justify-center"><GridSkeleton /></div>
@@ -197,7 +191,7 @@ export default function VendorGallery() {
 
       {/* Full-size view; delete lives here, and only for this account's own looks. */}
       {previewGen && (
-        <div className="fixed inset-0 z-[60] bg-ink/90 flex flex-col items-center justify-center gap-4 p-4 sm:p-10" onClick={() => setPreviewGen(null)}>
+        <div role="dialog" aria-modal="true" aria-label="Look" className="fixed inset-0 z-[60] bg-ink/90 flex flex-col items-center justify-center gap-4 p-4 sm:p-10" onClick={() => setPreviewGen(null)}>
           <button aria-label="Close" className="absolute top-4 right-4 size-10 grid place-items-center rounded-full text-white/70 hover:text-white hover:bg-white/10"
             onClick={(e) => { e.stopPropagation(); setPreviewGen(null); }}>
             <X className="w-6 h-6" />

@@ -1,3 +1,4 @@
+import TypeFilter from '../../components/ui/TypeFilter';
 import React, { useState, useEffect, useMemo } from 'react';
 import { API_URL } from '../../config';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -66,14 +67,7 @@ export default function CustomerGallery() {
         <p className="text-[14px] text-muted mt-1">Pick a piece you love and see how it looks on you.</p>
 
         {types.length > 1 && (
-          <div className="mt-5 inline-flex max-w-full overflow-x-auto no-scrollbar rounded-lg border border-line bg-white">
-            {['ALL', ...types].map((t, i) => (
-              <button key={t} type="button" onClick={() => setType(t)}
-                className={`px-4 py-2 text-[13px] whitespace-nowrap transition-colors ${i ? 'border-l border-line' : ''} ${type === t ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}>
-                {t === 'ALL' ? 'All' : categoryLabel(t)}
-              </button>
-            ))}
-          </div>
+          <TypeFilter className="mt-5" types={types} value={type} onChange={setType} />
         )}
 
         {loading ? (
