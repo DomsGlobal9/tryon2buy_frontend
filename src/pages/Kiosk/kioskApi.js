@@ -1,15 +1,21 @@
 import { API_URL, INVENTORY_API_URL } from '../../config';
 
 /**
- * Everything the kiosk asks of the two backends. Inventory owns the shop's pieces, the shop's key and
- * the count of try-ons; TryOn2Buy only stores the shopper's photo. These are the same live calls the
- * tag fitting room (TryOnList) and the online shop use -- the kiosk adds no Inventory endpoint.
+ * Everything the kiosk asks. A signed-in kiosk talks ONLY to the TryOn2Buy backend: it lists the shop's
+ * pieces from Inventory's service door, makes the try-on on our own pipeline, and has Inventory check and
+ * count the shop's monthly allowance. The screen holds no Inventory secret and never asks for a number.
  */
+
+let kioskToken = null;
+/** Set by the kiosk once it is signed in; every call below then goes through our backend. */
+export const setKioskToken = (t) => { kioskToken = t || null; };
+const requestIds = new Map();   // pick key -> requestId, kept until that look is in (a retry never runs twice)
+
 
 const enc = encodeURIComponent;
 
 /** Dress types the try-on can dress somebody in. Anything else (a dupatta on its own, palazzos) is left off the screen. */
-export const TRY_ON_TYPES = ['saree', 'lehenga', 'anarkali', 'kurti', 'kurta', 'sharara', 'salwar suit', 'gown'];
+export const TRY_ON_TYPES = ['saree', 'lehenga', 'lehanga', 'anarkali', 'kurti', 'kurthi', 'kurta', 'sharara', 'salwar suit', 'gown'];
 export const isTryOnType = (t) => TRY_ON_TYPES.includes(String(t || '').trim().toLowerCase());
 
 async function getJson(url) {
@@ -49,8 +55,28 @@ export function toPiece(p) {
   return { productCode: p.productCode, title: p.title, dressType: p.dressType, price: p.variants?.find(v => v.sellable)?.price ?? null, imageUrl: cover, colours };
 }
 
+/** One piece from Inventory's kiosk catalogue, in the shape the screen uses. */
+function fromCatalogue(p) {
+  const colours = (p.colours ?? []).map(c => ({ colourName: c.name || null, colourHex: c.hex || null, variantCode: c.variantCode || null, variantCodes: c.variantCode ? [c.variantCode] : [], imageUrl: c.photo || c.garment?.front || null }))
+    .filter(c => c.imageUrl);
+  if (!colours.length) return null;
+  return { productCode: p.productCode, title: p.title, dressType: p.dressType, price: p.price ?? colours[0]?.price ?? null, imageUrl: colours[0].imageUrl, colours };
+}
+
 /** A page of the shop's pieces that can be tried on, plus the filter counts on page 1. */
 export async function pieces(slug, { page = 1, dressType, colour, limit = 24 } = {}) {
+  if (kioskToken) {
+    const q = new URLSearchParams({ page: String(page), pageSize: String(Math.min(limit, 48)) });
+    if (dressType) q.set('dressType', dressType);
+    if (colour) q.set('colour', colour);
+    const r = await ours(`/api/kiosk/catalogue?${q}`, { token: kioskToken });
+    if (r.status === 0) throw new Error('offline');
+    if (r.status >= 400) { const e = new Error(r.body?.message || 'The shop list could not be loaded.'); e.status = r.status; throw e; }
+    const d = r.body || {};
+    const items = (d.items ?? []).map(fromCatalogue).filter(Boolean);
+    const total = d.total ?? items.length;
+    return { items, hasMore: (d.page ?? page) * (d.pageSize ?? limit) < total, total, counts: d.counts ? { dressType: d.counts.dressTypes ?? {}, colour: d.counts.colours ?? {} } : null };
+  }
   const q = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (dressType) q.set('dressType', dressType);
   if (colour) q.set('colour', colour);
@@ -61,6 +87,7 @@ export async function pieces(slug, { page = 1, dressType, colour, limit = 24 } =
 
 /** Whether the shop asks for a WhatsApp number before a try-on (the tag lookup answers it). */
 export async function asksForNumber(clientId, productCode) {
+  if (kioskToken) return false;   // a shared screen never asks for a phone number; the QR takes the looks home
   try {
     const d = await getJson(`${INVENTORY_API_URL}/api/v1/public/tryon/${enc(clientId)}/${enc(productCode)}`);
     return d?.needsNumber === true;
@@ -93,6 +120,25 @@ export async function checkCode(clientId, phone, code) {
  *   { ok, url } | { needsNumber } | { resting } (shop out of try-ons) | { busy } | { gone } | { offline } | { failed }
  */
 export async function generate(clientId, pick, humanImageUrl, proof) {
+  if (kioskToken) {
+    const key = `${pick.productCode}|${pick.variantCode ?? ''}|${humanImageUrl}`;
+    if (!requestIds.has(key)) requestIds.set(key, crypto.randomUUID());
+    const requestId = requestIds.get(key);
+    let r = await ours('/api/kiosk/generate', { method: 'POST', token: kioskToken, body: { requestId, productCode: pick.productCode, ...(pick.variantCode ? { variant: pick.variantCode } : {}), humanImageUrl } });
+    // Already running (a retry after a drop): wait for it rather than starting another.
+    for (let i = 0; r.status === 202 && i < 40; i++) {
+      await new Promise(ok => setTimeout(ok, 4000));
+      r = await ours(`/api/kiosk/result/${requestId}`, { token: kioskToken });
+    }
+    if (r.status === 0) return { offline: true };
+    if (r.status === 200 && r.body?.resultImageUrl) { requestIds.delete(key); return { ok: true, url: r.body.resultImageUrl }; }
+    if (r.status === 429 && r.body?.error === 'RESTING') return { resting: true };
+    if (r.status === 429 || r.status === 503) return { busy: true };
+    if (r.status === 404) { requestIds.delete(key); return { gone: true }; }
+    if (r.status === 401) return { failed: true, signedOut: true };
+    requestIds.delete(key);
+    return { failed: true };
+  }
   const r = await post(`${INVENTORY_API_URL}/api/v1/public/tryon/${enc(clientId)}/${enc(pick.productCode)}/generate`, {
     humanImageUrl, ...(pick.variantCode ? { variant: pick.variantCode } : {}), ...(proof ? { token: proof } : {})
   });
@@ -106,6 +152,7 @@ export async function generate(clientId, pick, humanImageUrl, proof) {
 }
 
 export function like(clientId, productCode, variantCode, liked, proof) {
+  if (kioskToken) { ours('/api/kiosk/liked', { method: 'POST', token: kioskToken, body: { productCode, ...(variantCode ? { variant: variantCode } : {}), liked } }); return; }
   if (!proof) return;
   post(`${INVENTORY_API_URL}/api/v1/public/tryon/${enc(clientId)}/${enc(productCode)}/liked`, { token: proof, liked, ...(variantCode ? { variant: variantCode } : {}) });
 }
@@ -180,6 +227,8 @@ async function portal(path, method = 'GET', body) {
 export const kioskSettings = () => portal('/api/kiosk/settings');
 export const saveKioskSettings = (body) => portal('/api/kiosk/settings', 'PUT', body);
 export const signOutAllKiosks = () => portal('/api/kiosk/signout-all', 'POST');
+/** The one-time link from Inventory's "Shop-floor kiosk" button: { linkProof, shop } or { error }. */
+export const linkKiosk = (link) => portal('/api/kiosk/link', 'POST', { link });
 
 /** Removes the shopper's uploaded photo from our storage. Best effort: the screen is wiped either way. */
 export function forgetPhoto(url) {

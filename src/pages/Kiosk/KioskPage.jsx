@@ -147,6 +147,8 @@ function KioskSignIn({ code, onSignedIn }) {
 
 function Kiosk({ clientId, slug, token, onSignOut }) {
   const reduce = useReducedMotion();
+  api.setKioskToken(token);
+  useEffect(() => () => api.setKioskToken(null), []);
   const [shop, setShop] = useState(null);
   const [catalogue, setCatalogue] = useState({ items: [], hasMore: false, page: 1, loading: true, error: null });
   const [types, setTypes] = useState([]);

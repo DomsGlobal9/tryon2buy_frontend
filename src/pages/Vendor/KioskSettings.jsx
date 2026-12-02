@@ -1,27 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Check, Copy, MonitorSmartphone } from 'lucide-react';
+import { Check, Copy, MonitorSmartphone, Link2 } from 'lucide-react';
 import AppBar, { BarButton } from '../../components/ui/AppBar';
 import Dialog from '../../components/ui/Dialog';
 import { B2B_LINKS } from '../../components/ui/b2bLinks';
 import { expireVendorSession, loginPath } from '../../utils/auth';
 import KioskQr from '../Kiosk/KioskQr';
-import { kioskSettings, saveKioskSettings, signOutAllKiosks } from '../Kiosk/kioskApi';
+import { kioskSettings, saveKioskSettings, signOutAllKiosks, linkKiosk } from '../Kiosk/kioskApi';
 
 /**
- * Shop kiosk (B2B portal): which Inventory shop the big screen shows, its 6-digit PIN, the link/QR to
- * open on the screen, and "Sign out all kiosks". The PIN is checked by our backend; it is never shown
- * again after saving and never kept on the kiosk.
+ * Shop kiosk (B2B portal): the 6-digit PIN, the link/QR to open on the screen, and "Sign out all kiosks".
+ * WHICH shop is never typed here: the owner arrives from Scaleezy Inventory's "Shop-floor kiosk" button
+ * with a one-time ?link=, and our backend asks Inventory which shop it is. The PIN is checked by our
+ * backend; it is never shown again after saving and never kept on the kiosk.
  */
-const CODE = /^[a-z0-9][a-z0-9_-]{1,63}$/i;
 const field = 'w-full h-11 rounded-lg border border-line bg-white px-3 text-[14px] outline-none focus:border-ink transition-colors';
 
 export default function KioskSettings() {
   const navigate = useNavigate();
   const [state, setState] = useState({ loading: true });
-  const [shopCode, setShopCode] = useState('');
-  const [shopSlug, setShopSlug] = useState('');
+  const [search, setSearch] = useSearchParams();
+  const [linking, setLinking] = useState(!!search.get('link'));
+  const [linked, setLinked] = useState(null);           // { linkProof, shop } from Inventory's button
   const [pin, setPin] = useState('');
   const [pin2, setPin2] = useState('');
   const [error, setError] = useState('');
@@ -46,27 +47,38 @@ export default function KioskSettings() {
     if (r.status === 401) { sendToLogin(); return; }
     if (r.status !== 200) { setState({ loading: false, failed: true }); return; }
     setState({ loading: false, ...r.body });
-    if (r.body.configured) { setShopCode(r.body.shopCode); setShopSlug(r.body.shopSlug || ''); }
   };
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Arriving from Inventory's button: check the one-time link once, then take it out of the address bar.
+  useEffect(() => {
+    const link = search.get('link');
+    if (!link) return;
+    (async () => {
+      const r = await linkKiosk(link);
+      setLinking(false);
+      const next = new URLSearchParams(search); next.delete('link'); setSearch(next, { replace: true });
+      if (r.status === 401) { sendToLogin(); return; }
+      if (r.status !== 200) { setError(r.body?.error || 'The link could not be checked. Open it again from Scaleezy Inventory.'); return; }
+      setLinked(r.body);
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const configured = !!state.configured;
   const link = configured ? `${window.location.origin}/kiosk/${encodeURIComponent(state.shopCode)}` : '';
 
   const save = async () => {
     setError(''); setSaved('');
-    if (!CODE.test(shopCode.trim())) { setError('Enter your shop code from Scaleezy Inventory (letters, numbers, - or _).'); return; }
-    if (shopSlug.trim() && !CODE.test(shopSlug.trim())) { setError('The online shop name can only have letters, numbers, - or _.'); return; }
-    if (!configured || pin || pin2) {
+    if (!configured || linked || pin || pin2) {
       if (!/^\d{6}$/.test(pin)) { setError('Choose a PIN of exactly 6 digits.'); return; }
       if (pin !== pin2) { setError('The two PINs do not match.'); return; }
     }
     setBusy(true);
-    const r = await saveKioskSettings({ shopCode: shopCode.trim(), shopSlug: shopSlug.trim(), ...(pin ? { pin } : {}) });
+    const r = await saveKioskSettings({ ...(linked ? { linkProof: linked.linkProof } : {}), ...(pin ? { pin } : {}) });
     setBusy(false);
     if (r.status === 401) { sendToLogin(); return; }
     if (r.status !== 200) { setError(r.body?.error || 'Could not save. Please try again.'); return; }
-    setPin(''); setPin2('');
+    setPin(''); setPin2(''); setLinked(null);
     setState(s => ({ ...s, ...r.body, configured: true }));
     setSaved(r.body.signedOutKiosks ? 'Saved. Kiosks that were open need the new PIN now.' : 'Saved.');
   };
@@ -104,28 +116,39 @@ export default function KioskSettings() {
             <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-xl bg-white border border-line">
               <div className="p-5 md:p-6 border-b border-line">
                 <h2 className="text-[15px] font-semibold">Your shop</h2>
-                <label className="block mt-4">
-                  <span className="text-[13px] font-medium">Shop code</span>
-                  <input value={shopCode} onChange={(e) => setShopCode(e.target.value)} className={`${field} mt-1.5 font-mono`} placeholder="e.g. sphl" autoComplete="off" spellCheck={false} />
-                  <span className="block text-[12px] text-muted mt-1">The shop code from Scaleezy Inventory. The kiosk shows that shop's pieces.</span>
-                </label>
-                <label className="block mt-4">
-                  <span className="text-[13px] font-medium">Online shop name <span className="text-muted font-normal">· only if different</span></span>
-                  <input value={shopSlug} onChange={(e) => setShopSlug(e.target.value)} className={`${field} mt-1.5 font-mono`} placeholder={shopCode || 'same as the shop code'} autoComplete="off" spellCheck={false} />
-                </label>
+                {linking ? (
+                  <p className="text-[13.5px] text-muted mt-3">Checking the link from Scaleezy Inventory…</p>
+                ) : (linked || configured) ? (
+                  <div className="mt-3 flex items-center gap-3">
+                    <span className="size-10 grid place-items-center rounded-lg bg-paper"><Link2 className="w-4 h-4" /></span>
+                    <div className="min-w-0">
+                      <div className="text-[15px] font-medium truncate">{linked?.shop?.name || (linked ? linked.shop.code : state.shopCode)}</div>
+                      <div className="text-[12.5px] text-muted">Shop code <span className="font-mono">{linked ? linked.shop.code : state.shopCode}</span>{linked ? ' · linked from Scaleezy Inventory, save to confirm' : ''}</div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-3 rounded-lg bg-paper p-4">
+                    <p className="text-[13.5px]">Link your shop from Scaleezy Inventory first.</p>
+                    <ol className="mt-2 text-[13px] text-muted list-decimal pl-5 space-y-0.5">
+                      <li>Open Scaleezy Inventory as the shop owner.</li>
+                      <li>Go to Settings, then APIs &amp; Services, then the Try-On card.</li>
+                      <li>Press Shop-floor kiosk. It brings you back here, linked.</li>
+                    </ol>
+                  </div>
+                )}
               </div>
               <div className="p-5 md:p-6">
-                <h2 className="text-[15px] font-semibold">{configured ? 'Change the PIN' : 'Kiosk PIN'}</h2>
-                <p className="text-[12.5px] text-muted mt-1">{configured ? 'Leave empty to keep the current PIN. A new PIN signs every open kiosk out.' : '6 digits. Staff type it on the screen to unlock it.'}</p>
+                <h2 className="text-[15px] font-semibold">{configured && !linked ? 'Change the PIN' : 'Kiosk PIN'}</h2>
+                <p className="text-[12.5px] text-muted mt-1">{configured && !linked ? 'Leave empty to keep the current PIN. A new PIN signs every open kiosk out.' : '6 digits. Staff type it on the screen to unlock it.'}</p>
                 <div className="grid grid-cols-2 gap-3 mt-3">
                   <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" type="password" autoComplete="new-password" placeholder="New PIN" aria-label="New PIN" className={`${field} ${pin ? 'tracking-[0.3em]' : ''}`} />
                   <input value={pin2} onChange={(e) => setPin2(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" type="password" autoComplete="new-password" placeholder="PIN again" aria-label="PIN again" className={`${field} ${pin2 ? 'tracking-[0.3em]' : ''}`} />
                 </div>
                 {error && <p role="alert" className="text-[13px] text-accent-dark mt-3">{error}</p>}
                 {saved && <p role="status" className="text-[13px] text-ink mt-3 flex items-center gap-1.5"><Check className="w-4 h-4" />{saved}</p>}
-                <motion.button whileTap={{ scale: 0.98 }} type="button" onClick={save} disabled={busy}
+                <motion.button whileTap={{ scale: 0.98 }} type="button" onClick={save} disabled={busy || linking || (!configured && !linked)}
                   className="mt-4 h-11 w-full md:w-auto px-6 rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:opacity-60">
-                  {busy ? 'Saving…' : configured ? 'Save changes' : 'Set up the kiosk'}
+                  {busy ? 'Saving…' : configured && !linked ? 'Save changes' : 'Set up the kiosk'}
                 </motion.button>
               </div>
             </motion.section>
@@ -148,7 +171,7 @@ export default function KioskSettings() {
               ) : (
                 <div className="text-center py-6">
                   <MonitorSmartphone className="w-8 h-8 mx-auto text-muted" />
-                  <p className="text-[13.5px] mt-3">Set the shop code and a PIN, and the kiosk link and QR appear here.</p>
+                  <p className="text-[13.5px] mt-3">Link your shop and set a PIN, and the kiosk link and QR appear here.</p>
                 </div>
               )}
             </motion.aside>
