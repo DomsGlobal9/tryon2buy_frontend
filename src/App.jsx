@@ -9,6 +9,9 @@ const CustomerTryon = lazy(() => import('./pages/Tryon/CustomerTryon'));
 const CustomerGallery = lazy(() => import('./pages/Tryon/CustomerGallery'));
 // A scanned tag opens the try-on LIST (28 Oct): scan more tags, one photo, try them all on.
 const TryOnList = lazy(() => import('./pages/Tryon/TryOnList'));
+// The shop-floor kiosk (Dec 2026): a big screen with a camera; and the page its QR opens on a phone.
+const KioskPage = lazy(() => import('./pages/Kiosk/KioskPage'));
+const LooksPage = lazy(() => import('./pages/Kiosk/LooksPage'));
 
 const VendorAuth = lazy(() => import('./pages/Tryon/VendorAuth'));
 const ClientAuth = lazy(() => import('./pages/Vendor/ClientAuth'));
@@ -93,6 +96,10 @@ export default function App() {
               was: a 200, then a redirect. */}
           {/* One route for a tag and for the list (/try/:clientId/list), so moving between them keeps the page. */}
           <Route path="/try/:clientId/:productCode" element={<TryOnList />} />
+
+          {/* A shop's standing screen: /kiosk/<Inventory clientId>?shop=<online shop slug>. */}
+          <Route path="/kiosk/:clientId" element={<KioskPage />} />
+          <Route path="/looks" element={<LooksPage />} />
 
           {/* Said, not silently redirected: a mistyped or dead link used to land on the home
               page as if it had worked. */}
