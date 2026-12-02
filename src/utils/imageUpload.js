@@ -71,13 +71,21 @@ export async function toUploadableJpeg(source) {
     throw pickPhotoAgainError(RETAKE);
   }
 
-  const blobUrl = URL.createObjectURL(source);
+  let blobUrl = URL.createObjectURL(source);
   try {
-    const img = await loadImage(blobUrl).catch((err) => {
-      // Only Safari can open HEIC (the iPhone photo format). Elsewhere, choosing the same file
-      // again fails the same way, so say what will actually work.
+    const img = await loadImage(blobUrl).catch(async (err) => {
+      // Only Safari opens HEIC (the iPhone photo format) natively. Elsewhere convert it here
+      // with heic2any, loaded only when needed; it keeps the photo's orientation.
       if (/image\/hei[cf]/i.test(source.type || '') || /\.hei[cf]$/i.test(source.name || '')) {
-        throw pickPhotoAgainError('This browser cannot open HEIC photos. Please choose a JPG or PNG, or use the camera button.');
+        try {
+          const { default: heic2any } = await import('heic2any');
+          const out = await heic2any({ blob: source, toType: 'image/jpeg', quality: 0.92 });
+          URL.revokeObjectURL(blobUrl);
+          blobUrl = URL.createObjectURL(Array.isArray(out) ? out[0] : out);
+          return await loadImage(blobUrl);
+        } catch {
+          throw pickPhotoAgainError('This photo could not be opened. Please choose a JPG or PNG, or use the camera.');
+        }
       }
       throw err;
     });

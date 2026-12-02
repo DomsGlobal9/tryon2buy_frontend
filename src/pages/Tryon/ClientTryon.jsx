@@ -66,6 +66,7 @@ export default function ClientTryon() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
 
+  const [genError, setGenError] = useState(null);
   const [tryonState, setTryonState] = useState('initial'); // 'initial', 'generating', 'generated'
   const [progress, setProgress] = useState(0);
   const [resultImageUrl, setResultImageUrl] = useState(null);
@@ -447,7 +448,7 @@ export default function ClientTryon() {
       console.error(err);
       if (intervalRef.current) clearInterval(intervalRef.current);
       setTryonState('initial');
-      alert(userFacingMessage(err));
+      setGenError(userFacingMessage(err));
     }
   };
 
@@ -561,6 +562,12 @@ export default function ClientTryon() {
 
   return (
     <div className="bg-[#faf7f2] min-h-screen flex flex-col font-sans text-[#1a1410] antialiased select-none">
+      {genError && (
+        <div role="alert" className="fixed left-1/2 -translate-x-1/2 bottom-6 z-[60] w-[calc(100%-32px)] max-w-[420px] rounded-xl bg-[#1a1410] text-white px-4 py-3 flex items-start gap-3 shadow-lg">
+          <span className="flex-1 text-[14px] leading-snug">{genError}</span>
+          <button type="button" onClick={() => setGenError(null)} className="text-[13px] font-medium underline underline-offset-2 shrink-0">OK</button>
+        </div>
+      )}
 
       <style dangerouslySetInnerHTML={{
         __html: `

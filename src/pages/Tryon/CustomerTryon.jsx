@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { API_URL } from '../../config';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ChevronLeft, Upload, Lock, Camera, X } from 'lucide-react';
+import { ChevronLeft, Upload, Lock, Camera, X, RefreshCw } from 'lucide-react';
 import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
 import { ResultReveal } from '../../components/ui/motionKit';
 import VendorLimitModal from '../../components/VendorLimitModal';
@@ -794,8 +794,15 @@ export default function CustomerTryon() {
             )}
           </div>
 
-          {tryonState === 'generated' && (
+          {tryonState === 'generated' ? (
             <div className="shrink-0 bg-white border-t border-line">
+              <div className="flex items-center justify-between px-4 md:px-6 pt-3">
+                <h3 className="text-[14px] font-semibold">Change the look</h3>
+                <button type="button" onClick={startGeneration} disabled={busy || !selectedImage}
+                  className="flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink disabled:opacity-40">
+                  <RefreshCw className="w-3.5 h-3.5" /> Try again
+                </button>
+              </div>
               <div className="flex gap-5 px-4 md:px-6 border-b border-line" role="tablist">
                 {editTabs.map(t => (
                   <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} disabled={busy} onClick={() => setActiveTab(t.id)}
@@ -810,40 +817,28 @@ export default function CustomerTryon() {
                   </button>
                 ))}
               </div>
+              <div className="px-4 md:px-6 pb-4">
+                {actionError && <p role="alert" className="text-[13px] text-accent-dark mb-2">{actionError}</p>}
+                {tab === 'background' && !selectedBg ? (
+                  <p className="h-11 grid place-items-center rounded-lg bg-paper text-[13px] text-muted">Tap a background above to see it on you</p>
+                ) : (
+                  <button type="button" onClick={tab === 'background' ? applyBackground : applyModification} disabled={busy}
+                    className="h-11 w-full rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:opacity-60">
+                    {busy ? 'Updating your picture\u2026' : tab === 'background' ? 'Apply this background' : `Apply these ${tab === 'sleeve' ? 'sleeves' : 'neck'}`}
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="sticky bottom-0 shrink-0 bg-white border-t border-line px-4 md:px-6 py-3">
+              {actionError && <p role="alert" className="text-[13px] text-accent-dark mb-2">{actionError}</p>}
+              <button type="button" onClick={startGeneration} disabled={!selectedImage || tryonState === 'generating'}
+                className="h-12 w-full rounded-lg bg-accent text-white text-[15px] font-medium hover:bg-accent-dark disabled:bg-[#d9cfc2]">
+                {tryonState === 'generating' ? 'Fitting it on you\u2026' : 'See myself in this'}
+              </button>
+              <p className="text-[12px] text-muted mt-2 text-center">{tryonState === 'generating' ? 'About 30 seconds.' : selectedImage ? 'Ready. About 30 seconds.' : 'Add your photo above to start.'}</p>
             </div>
           )}
-
-          <div className="sticky bottom-0 shrink-0 bg-white border-t border-line px-4 md:px-6 py-3">
-            {actionError && <p role="alert" className="text-[13px] text-accent-dark mb-2">{actionError}</p>}
-            <div className="flex flex-wrap items-center gap-2.5">
-              {tryonState === 'generated' ? (
-                <>
-                  {tab === 'background' ? (
-                    <button type="button" onClick={applyBackground} disabled={!selectedBg || busy}
-                      className="h-11 px-5 rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:bg-[#d9cfc2]">
-                      {isChangingBackground ? 'Applying' : 'Apply background'}
-                    </button>
-                  ) : (
-                    <button type="button" onClick={applyModification} disabled={busy}
-                      className="h-11 px-5 rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:bg-[#d9cfc2]">
-                      {isModifying ? 'Applying' : `Apply ${tab === 'sleeve' ? 'sleeves' : 'neck'}`}
-                    </button>
-                  )}
-                  <button type="button" onClick={startGeneration} disabled={busy || !selectedImage}
-                    className="h-11 px-5 rounded-lg border border-ink text-[14px] font-medium hover:bg-paper disabled:opacity-50">Try again</button>
-                  <span className="text-[12.5px] text-muted sm:ml-auto">{tab === 'background' ? (selectedBg ? '' : 'Pick a background below.') : ''}</span>
-                </>
-              ) : (
-                <>
-                  <button type="button" onClick={startGeneration} disabled={!selectedImage || tryonState === 'generating'}
-                    className="h-11 px-6 w-full sm:w-auto rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:bg-[#d9cfc2]">
-                    {tryonState === 'generating' ? 'Fitting it on you' : 'See myself in this'}
-                  </button>
-                  <span className="text-[12.5px] text-muted sm:ml-auto">{selectedImage ? 'Ready when you are.' : 'Add your photo to start.'}</span>
-                </>
-              )}
-            </div>
-          </div>
         </main>
       </div>
 

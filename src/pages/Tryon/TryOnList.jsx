@@ -5,6 +5,7 @@ import { API_URL, INVENTORY_API_URL } from '../../config';
 import { uploadSelfie } from '../../utils/imageUpload';
 import { saveToHistory, getActiveImage } from '../../utils/imageStore';
 import QrScanner from '../../components/QrScanner';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import ShopperNumberGate, { heldShopProof, dropShopProof } from '../../components/ShopperNumberGate';
 
 /**
@@ -78,6 +79,7 @@ function TryOnList() {
   const [list, setList] = useState(() => loadList(clientId));
   const [proof, setProof] = useState(() => heldShopProof(clientId));
   const [note, setNote] = useState(null);
+  const [otherShopTag, setOtherShopTag] = useState(null);
   const [adding, setAdding] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [photo, setPhoto] = useState(null);           // { file, preview }
@@ -146,9 +148,7 @@ function TryOnList() {
     const tag = parseTag(text);
     if (!tag) { setNote('That QR is not a try-on tag. Scan the QR on the garment\'s tag.'); return; }
     if (tag.clientId !== clientId) {
-      if (window.confirm('This tag is from another shop. Open that shop\'s list? Your list here stays.')) {
-        navigate(`/try/${encodeURIComponent(tag.clientId)}/${encodeURIComponent(tag.productCode)}${tag.variant ? `?variant=${encodeURIComponent(tag.variant)}` : ''}`);
-      }
+      setOtherShopTag(tag);
       return;
     }
     add(tag.productCode, tag.variant);
@@ -430,6 +430,15 @@ function TryOnList() {
     <div className="min-h-screen bg-[#faf7f2] text-[#1a1410] font-sans pb-36">
       {header(null)}
       {toast}
+      <ConfirmDialog
+        open={!!otherShopTag}
+        title="This tag is from another shop"
+        lines={['Open that shop\'s list? Your list here stays.']}
+        confirmLabel="Open that shop"
+        cancelLabel="Stay here"
+        onCancel={() => setOtherShopTag(null)}
+        onConfirm={() => { const t = otherShopTag; setOtherShopTag(null); navigate(`/try/${encodeURIComponent(t.clientId)}/${encodeURIComponent(t.productCode)}${t.variant ? `?variant=${encodeURIComponent(t.variant)}` : ''}`); }}
+      />
       <main className="max-w-[560px] mx-auto px-4 pt-5">
         <ol className="flex items-center gap-2 text-[11px] uppercase tracking-[1.5px]" aria-label="Steps">
           {['Scan', 'Photo', 'See'].map((label, k) => (

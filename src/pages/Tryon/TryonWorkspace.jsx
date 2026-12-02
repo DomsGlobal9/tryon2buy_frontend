@@ -645,6 +645,48 @@ export default function TryonWorkspace({ onExit }) {
     );
   };
 
+  const actionPanel = (
+    <div className="bg-white border-t border-line px-5 py-4">
+      {restoredNote && tryonState === 'generated' && <p className="text-[13px] text-ink mb-2">{restoredNote}</p>}
+      {(genError || saveError) && <p role="alert" className="text-[13px] text-accent-dark mb-2">{genError || saveError}</p>}
+      {tryonState === 'generated' ? (
+        <div className="flex flex-col gap-2">
+          <button type="button" onClick={handleSave}
+            disabled={isSaving || isSaved || !currentGenerationId || !resultImageUrl || resultImageUrl === FALLBACK_SAREE_ICON}
+            className="h-12 w-full rounded-lg bg-accent text-white text-[15px] font-medium hover:bg-accent-dark disabled:opacity-60 disabled:cursor-default flex items-center justify-center gap-2">
+            {isSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+            {isSaving ? 'Saving' : isSaved ? 'Saved to gallery' : 'Save to gallery'}
+          </button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={startGeneration} disabled={!canGenerate}
+              className="h-10 flex-1 rounded-lg border border-line text-[13.5px] font-medium hover:border-ink disabled:opacity-50">Generate again</button>
+            {isSaved && !isGuestMode && (
+              <button type="button" onClick={() => navigate('/gallery')} className="h-10 flex-1 rounded-lg text-[13.5px] font-medium text-accent hover:bg-paper">Open gallery</button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
+          <ol className="flex items-center gap-3 mb-3 text-[12px]">
+            {[['Outfit', true], ['Photos', isGarmentUploadValid()], ['Model', !!selectedModel]].map(([label, done]) => (
+              <li key={label} className={`flex items-center gap-1.5 ${done ? 'text-ink' : 'text-muted'}`}>
+                <span className={`size-4 grid place-items-center rounded-full ${done ? 'bg-ink text-white' : 'border border-[#b9ab99]'}`}>{done && <Check className="w-2.5 h-2.5" />}</span>
+                {label}
+              </li>
+            ))}
+          </ol>
+          <button type="button" onClick={startGeneration} disabled={!canGenerate}
+            className="h-12 w-full rounded-lg bg-accent text-white text-[15px] font-medium hover:bg-accent-dark disabled:bg-[#d9cfc2] disabled:cursor-default">
+            {tryonState === 'generating' ? 'Generating…' : 'Generate try-on'}
+          </button>
+          <p className="text-[12px] text-muted mt-2 text-center">
+            {tryonState === 'generating' ? 'You can keep this page open while it works.' : missingHint || 'Ready. About 30 seconds.'}
+          </p>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <div className="h-[100dvh] flex flex-col bg-paper font-sans text-ink antialiased">
       <AppBar
@@ -658,7 +700,8 @@ export default function TryonWorkspace({ onExit }) {
 
       <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
         {/* Settings */}
-        <aside className="md:w-[380px] shrink-0 bg-white md:border-r border-line md:overflow-y-auto">
+        <aside className="md:w-[380px] shrink-0 bg-white md:border-r border-line md:flex md:flex-col md:min-h-0">
+          <div className="md:flex-1 md:min-h-0 md:overflow-y-auto">
           <section className="px-5 py-4 border-b border-line">
             <h3 className="text-[13px] font-semibold mb-2.5">Outfit type</h3>
             <div className="grid grid-cols-5 rounded-lg border border-line overflow-hidden">
@@ -725,6 +768,8 @@ export default function TryonWorkspace({ onExit }) {
               })}
             </div>
           </section>
+          </div>
+          <div className="hidden md:block">{actionPanel}</div>
         </aside>
 
         {/* Picture */}
@@ -756,35 +801,7 @@ export default function TryonWorkspace({ onExit }) {
             </div>
           </div>
 
-          <div className="sticky bottom-0 shrink-0 bg-white border-t border-line px-4 md:px-6 py-3">
-            {restoredNote && tryonState === 'generated' && <p className="text-[13px] text-ink mb-2">{restoredNote}</p>}
-            {(genError || saveError) && <p role="alert" className="text-[13px] text-accent-dark mb-2">{genError || saveError}</p>}
-            <div className="flex flex-wrap items-center gap-2.5">
-              {tryonState === 'generated' ? (
-                <>
-                  <button type="button" onClick={handleSave}
-                    disabled={isSaving || isSaved || !currentGenerationId || !resultImageUrl || resultImageUrl === FALLBACK_SAREE_ICON}
-                    className="h-11 px-5 rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:opacity-60 disabled:cursor-default flex items-center gap-2">
-                    {isSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                    {isSaving ? 'Saving' : isSaved ? 'Saved to gallery' : 'Save to gallery'}
-                  </button>
-                  <button type="button" onClick={startGeneration} disabled={!canGenerate}
-                    className="h-11 px-5 rounded-lg border border-ink text-[14px] font-medium hover:bg-paper disabled:opacity-50">Generate again</button>
-                  {isSaved && !isGuestMode && (
-                    <button type="button" onClick={() => navigate('/gallery')} className="h-11 px-3 text-[14px] font-medium text-accent hover:underline underline-offset-2">Open gallery</button>
-                  )}
-                </>
-              ) : (
-                <button type="button" onClick={startGeneration} disabled={!canGenerate}
-                  className="h-11 px-6 w-full sm:w-auto rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:bg-[#d9cfc2] disabled:cursor-default">
-                  {tryonState === 'generating' ? 'Generating' : 'Generate try-on'}
-                </button>
-              )}
-              <span className="text-[12.5px] text-muted sm:ml-auto">
-                {tryonState === 'generated' ? '2K picture' : tryonState === 'generating' ? 'You can keep this page open while it works.' : missingHint || 'Ready when you are.'}
-              </span>
-            </div>
-          </div>
+          <div className="md:hidden sticky bottom-0 z-10">{actionPanel}</div>
         </main>
       </div>
 
