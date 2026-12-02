@@ -135,7 +135,7 @@ export default function VendorGallery() {
             </button>
           </div>
 
-          <div className="-mb-4"><Tabs id="vg" value={tab} onChange={setTab} items={[['mine', `My looks (${mine.length})`], ['demo', `Demo looks (${demo.length})`]]} /></div>
+          <div className="-mb-4"><Tabs id="vg" value={tab} onChange={setTab} items={[['mine', `My looks (${mine.length})`], ...(demo.length ? [['demo', `Demo looks (${demo.length})`]] : [])]} /></div>
 
         </div>
       </div>
