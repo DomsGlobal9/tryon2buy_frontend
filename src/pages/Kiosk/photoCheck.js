@@ -63,3 +63,36 @@ export async function checkPhoto(canvas) {
   if (!seen(27) && !seen(28)) return { ok: false, title: 'Step back a little', line: 'Head to toe should fit inside the outline.' };
   return { ok: true };
 }
+
+/**
+ * Checks for a photo of a garment held up to the camera, before any AI is spent on it:
+ * too dark or bright, too blurry (a garment moved during the shot), or nothing but a plain wall.
+ * The limits are deliberately lenient: a creased, held-up saree must pass; only a useless photo fails.
+ */
+export function checkGarment(canvas) {
+  const b = brightness(canvas);
+  if (b < 45) return { ok: false, title: 'A little too dark', line: 'Hold it closer to the light and try again.' };
+  if (b > 235) return { ok: false, title: 'Too bright', line: 'Move out of the direct light and try again.' };
+  const w = 160, h = Math.max(1, Math.round((canvas.height / canvas.width) * 160));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(canvas, 0, 0, w, h);
+  const d = ctx.getImageData(0, 0, w, h).data;
+  const g = new Float32Array(w * h);
+  for (let i = 0; i < g.length; i++) g[i] = 0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2];
+  // spread of light and dark: a plain wall or a lens cap has almost none
+  let mean = 0; for (const v of g) mean += v; mean /= g.length;
+  let spread = 0; for (const v of g) spread += (v - mean) ** 2; spread = Math.sqrt(spread / g.length);
+  if (spread < 10) return { ok: false, title: "We couldn't see the garment", line: 'Hold it open inside the frame, facing the screen.' };
+  // sharpness: the variance of the Laplacian (edges); a shaken photo has very few
+  let sum = 0, sq = 0, n = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    const lap = g[i - 1] + g[i + 1] + g[i - w] + g[i + w] - 4 * g[i];
+    sum += lap; sq += lap * lap; n++;
+  }
+  const sharp = sq / n - (sum / n) ** 2;
+  if (sharp < 8) return { ok: false, title: 'A little blurry', line: 'Hold it still until the flash, then try again.' };
+  return { ok: true };
+}

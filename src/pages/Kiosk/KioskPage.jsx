@@ -34,6 +34,14 @@ const CHECK_EVERY_MS = 5 * 60_000;
 
 const fresh = () => ({ picks: [], photo: null, proof: null, tries: 0 });
 const keyOf = (p) => `${p.productCode}|${p.variantCode ?? ''}`;
+/** "Try your own garment": what the shopper can bring, and how to hold each one up to the camera. */
+const OWN_TYPES = [
+  { category: 'SAREE', label: 'Saree', noun: 'saree', hint: 'Open it wide with the border and pallu facing the screen. A friend or the staff can hold one end.' },
+  { category: 'LEHANGA', label: 'Lehenga', noun: 'lehenga', hint: 'Hold the skirt open by its waist, the front facing the screen.' },
+  { category: 'KURTHI', label: 'Kurti', noun: 'kurti', hint: 'Hold it up by the shoulders, the front facing the screen.' },
+  { category: 'ANARKALI', label: 'Anarkali', noun: 'anarkali', hint: 'Hold it up by the shoulders and let it fall open.' },
+  { category: 'SHARARA', label: 'Sharara', noun: 'sharara', hint: 'Hold the top and the flared pants up together, facing the screen.' },
+];
 const titleCase = (s) => String(s || '').replace(/\b\w/g, c => c.toUpperCase());
 
 /**
@@ -203,6 +211,10 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [staffMenu, setStaffMenu] = useState(null);       // null | 'pin' | 'menu'
   const [at, setAt] = useState(0);
+  const [ownOn, setOwnOn] = useState(false);            // the shop lets shoppers try their own garments
+  const [ownSheet, setOwnSheet] = useState(false);
+  const [ownType, setOwnType] = useState(null);           // the OWN_TYPES entry being photographed
+  const garmentUrls = useRef(new Set());                  // uploaded garment photos, removed with the shopper's
   const humanUrl = useRef(null);
   const sessionRef = useRef(session);
   const running = useRef(false);
@@ -222,7 +234,7 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
     setCatalogue(c => ({ ...c, loading: true, error: null }));
     try {
       const r = await api.pieces(slug, { page, dressType: type, colour, filters: extra });
-      if (page === 1) { setFacets(r.facets); drawnVersion.current = r.version || drawnVersion.current; }
+      if (page === 1) { setFacets(r.facets); setOwnOn(!!r.ownGarment); drawnVersion.current = r.version || drawnVersion.current; }
       setCatalogue(c => {
         const items = replace ? r.items : [...c.items, ...r.items.filter(i => !c.items.some(x => x.productCode === i.productCode))];
         return { items, hasMore: r.hasMore && r.items.length > 0 && items.length < (r.total ?? Infinity), page, loading: false, error: null };
@@ -253,7 +265,7 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
       while (more && page < 8) { page += 1; const r = await api.pieces(slug, { page, limit: 48 }); items = [...items, ...r.items.filter(i => !items.some(x => x.productCode === i.productCode))]; more = r.hasMore && r.items.length > 0; }
       if (more) { setMode('server'); return; }
       drawnVersion.current = first.version || drawnVersion.current;
-      setBaseFacets(first.facets); setAll(items); setMode('local');
+      setBaseFacets(first.facets); setAll(items); setMode('local'); setOwnOn(!!first.ownGarment);
       if (first.counts) {
         setTypes(Object.entries(first.counts.dressType ?? {}).filter(([t, n]) => n > 0 && api.isTryOnType(t)).map(([t]) => t));
         setColours(Object.entries(first.counts.colour ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([c]) => c));
@@ -316,6 +328,10 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
     const s = sessionRef.current;
     if (humanUrl.current) api.forgetPhoto(humanUrl.current);
     humanUrl.current = null;
+    for (const g of garmentUrls.current) api.forgetPhoto(g);
+    garmentUrls.current.clear();
+    for (const p of s.picks) if (p.own && p.imageUrl) URL.revokeObjectURL(p.imageUrl);
+    setOwnSheet(false); setOwnType(null);
     if (s.photo?.preview) URL.revokeObjectURL(s.photo.preview);
     needsNumber.current = null;
     running.current = false;
@@ -382,8 +398,16 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
       const worker = async () => {
         while (queue.length && !halt) {
           const key = queue.shift();
-          const pick = sessionRef.current.picks.find(p => p.key === key);
+          let pick = sessionRef.current.picks.find(p => p.key === key);
           if (!pick) continue;
+          if (pick.own && !pick.garmentUrl) {
+            let g;
+            try { g = (await uploadSelfie({ apiUrl: API_URL, file: pick.file, folder: 'human-images' })).url ?? null; } catch { g = null; }
+            if (!g) { patchPick(key, { status: navigator.onLine === false ? 'offline' : 'failed', message: 'Your garment photo could not be sent. Try again.' }); continue; }
+            garmentUrls.current.add(g);
+            patchPick(key, { garmentUrl: g });
+            pick = { ...pick, garmentUrl: g };
+          }
           patchPick(key, { status: 'working', message: null });
           setSession(x => ({ ...x, tries: x.tries + 1 }));
           const r = await api.generate(clientId, pick, humanUrl.current, sessionRef.current.proof);
@@ -393,6 +417,8 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
           else if (r.busy) { patchPick(key, { status: 'failed', message: 'A lot of try-ons just now. Wait a minute, then try again.' }); halt = 'busy'; }
           else if (r.gone) patchPick(key, { status: 'gone', message: 'This piece cannot be tried on. Ask the staff.' });
           else if (r.offline) patchPick(key, { status: 'offline', message: 'The connection dropped. We will try again.' });
+          else if (r.ownOff) patchPick(key, { status: 'gone', message: 'Trying your own garment is switched off here. Please ask the staff.' });
+          else if (r.badPhoto === 'garment') { garmentUrls.current.delete(pick.garmentUrl); patchPick(key, { status: 'failed', garmentUrl: null, message: 'The garment photo was lost. Tap to send it again.' }); }
           else patchPick(key, { status: 'failed', message: 'That one did not work. Try again.' });
         }
       };
@@ -431,6 +457,20 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
     else setScreen('camera');
   };
   const retryOne = (key) => runQueue([key]);
+  const openOwn = () => {
+    goFullscreen();
+    if (picks.length >= MAX_PICKS) { say(`That's ${MAX_PICKS}, the most at once. Remove one to add your own.`); return; }
+    setOwnSheet(true);
+  };
+  const onGarment = (photo) => {
+    const t = ownType;
+    const pick = { key: `own:${crypto.randomUUID()}`, own: true, category: t.category, title: `Your ${t.noun}`, imageUrl: photo.preview, file: photo.file, garmentUrl: null, colours: [], status: 'new', url: null, liked: false, message: null };
+    setOwnType(null);
+    setSession(s => ({ ...s, picks: [...s.picks, pick] }));
+    // Already photographed: straight to making it. Otherwise the usual consent and photo.
+    if (sessionRef.current.photo) { setScreen('making'); setTimeout(() => runQueue([pick.key]), 0); }
+    else setScreen('consent');
+  };
   const anotherColour = (pick, c) => {
     if (session.tries >= MAX_TRIES) { say('That is all the try-ons for one visit. Ask the staff for more.'); return; }
     const next = { ...pick, variantCode: c.variantCode, colourName: c.colourName, imageUrl: c.imageUrl || pick.imageUrl, status: 'new', url: null, liked: false, message: null };
@@ -440,6 +480,7 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
     setTimeout(() => runQueue([next.key]), 0);
   };
   const toggleLike = (pick) => {
+    if (pick.own) return;
     const liked = !pick.liked;
     patchPick(pick.key, { liked });
     api.like(clientId, pick.productCode, pick.variantCode, liked, session.proof);
@@ -512,7 +553,7 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
               <h1 className="k-rail-title k-serif">{view === 'rail' ? `Browse the rail. Pick up to ${MAX_PICKS}.` : `Pick up to ${MAX_PICKS} pieces.`}</h1>
               <p className="k-sub k-rail-sub">{view === 'rail' ? 'Swipe along. Tap the piece in front to try it on.' : 'Tap the pieces you like.'} One photo dresses you in all of them.</p>
 
-              {shownTypes.length > 1 && (
+              {(shownTypes.length > 1 || ownOn) && (
                 <nav className="k-rail-types" role="radiogroup" aria-label="Type">
                   {[['', 'Everything'], ...shownTypes.map(t => [t, titleCase(t) + (/s$/i.test(t) ? '' : 's')])].map(([v, label]) => (
                     <button key={v || 'all'} type="button" role="radio" aria-checked={type === v} disabled={!!v && countOf(typeFacet, v) === 0 && type !== v} onClick={() => { setType(v); if (!facets) setColour(''); }}
@@ -520,6 +561,12 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
                       {label}{type === v && <motion.span layoutId="k-type-line" className="k-rail-type-line" />}
                     </button>
                   ))}
+                  {ownOn && (
+                    <button type="button" className="k-own-btn" onClick={openOwn}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.4-2h6.2l1.4 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><circle cx="12" cy="13" r="3.4" fill="none" stroke="currentColor" strokeWidth="1.7" /></svg>
+                      Try your own
+                    </button>
+                  )}
                 </nav>
               )}
 
@@ -609,6 +656,12 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
           </motion.section>
         )}
 
+        {screen === 'garment' && ownType && (
+          <motion.section key="garment" className="k-screen" {...fade}>
+            <KioskCamera garment={ownType} onPhoto={onGarment} onCancel={() => { setOwnType(null); setScreen('home'); }} />
+          </motion.section>
+        )}
+
         {screen === 'number' && (
           <motion.section key="number" className="k-screen" {...fade}>
             <NumberStep clientId={clientId} onProved={onProved} onCancel={() => setScreen('home')} pick={picks[0]} />
@@ -663,6 +716,18 @@ function Kiosk({ clientId, slug, token, onSignOut }) {
             <button type="button" className="k-btn k-quiet k-wide" onClick={() => setColourFor(null)}>Not this one</button>
           </>
         )}
+      </Sheet>
+
+      <Sheet open={ownSheet} onClose={() => setOwnSheet(false)} reduce={reduce}>
+        <h2 className="k-h2 k-serif">Not on the rail? Try your own.</h2>
+        <p className="k-sub">Hold your garment up to the camera, then take your photo. We dress you in it.</p>
+        <div className="k-own-types" role="list">
+          {OWN_TYPES.map(t => (
+            <button key={t.category} type="button" role="listitem" className="k-own-type k-serif" onClick={() => { setOwnSheet(false); setOwnType(t); setScreen('garment'); }}>{t.label}</button>
+          ))}
+        </div>
+        <p className="k-own-note">The garment photo is deleted with your own photo when you finish.</p>
+        <button type="button" className="k-btn k-quiet k-wide" onClick={() => setOwnSheet(false)}>Not now</button>
       </Sheet>
 
       <Sheet open={screen === 'consent'} onClose={() => setScreen('home')} reduce={reduce}>
@@ -992,9 +1057,9 @@ function Result({ picks, done, at, setAt, photo, onLike, onColour, onRetry, redu
             {comparing ? 'Your photo' : 'Hold to compare'}
           </button>
         )}
-        <button type="button" className={`k-heart ${cur.liked ? 'k-heart-on' : ''}`} onClick={() => onLike(cur)} aria-pressed={cur.liked} aria-label={cur.liked ? 'Liked' : 'Like this one'}>
+        {!cur.own && <button type="button" className={`k-heart ${cur.liked ? 'k-heart-on' : ''}`} onClick={() => onLike(cur)} aria-pressed={cur.liked} aria-label={cur.liked ? 'Liked' : 'Like this one'}>
           <Heart className="k-ico-lg" />
-        </button>
+        </button>}
       </div>
       <div className="k-result-body">
         <div className="k-thumbs" aria-label="Your try-ons">
@@ -1064,7 +1129,7 @@ function StaffList({ picks, onBack }) {
             <div>
               <div className="k-h3 k-serif">{p.title}</div>
               {p.colourName && <div className="k-sub k-light">{p.colourName}</div>}
-              <div className="k-mono k-staff-code">{p.productCode}</div>
+              {p.own ? <div className="k-sub k-light">The shopper's own</div> : <div className="k-mono k-staff-code">{p.productCode}</div>}
             </div>
           </li>
         ))}

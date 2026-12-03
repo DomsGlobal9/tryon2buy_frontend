@@ -584,3 +584,21 @@
   /* the sidebar's filter list fades at its edges while it scrolls, so no half-cut line shows */
   .k-home .k-filters { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 calc(28 * var(--u)), #000 calc(100% - 40 * var(--u)), transparent); mask-image: linear-gradient(180deg, transparent 0, #000 calc(28 * var(--u)), #000 calc(100% - 40 * var(--u)), transparent); }
 }
+
+/* ── Try your own garment ── */
+.k-root .k-own-btn { flex: none; align-self: center; display: inline-flex; align-items: center; gap: calc(10 * var(--u)); min-height: calc(72 * var(--u)); margin-left: auto;
+  padding: 0 calc(26 * var(--u)) !important; border-radius: 99px; border: calc(2 * var(--u)) dashed var(--accent) !important; background: transparent !important;
+  color: var(--accent-dark) !important; font-size: calc(24 * var(--u)); white-space: nowrap; }
+.k-own-btn svg { width: calc(30 * var(--u)); height: calc(30 * var(--u)); }
+@media (orientation: landscape) { .k-root .k-own-btn { margin-left: 0; } }
+.k-own-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(280 * var(--u)), 1fr)); gap: calc(16 * var(--u)); margin-top: calc(28 * var(--u)); }
+.k-root .k-own-type { min-height: calc(120 * var(--u)); border-radius: calc(14 * var(--u)); border: calc(2 * var(--u)) solid var(--line) !important; background: #fff !important; font-size: calc(36 * var(--u)); }
+.k-root .k-own-type:active { border-color: var(--ink) !important; }
+.k-own-note { font-size: calc(22 * var(--u)); color: var(--muted); margin: calc(22 * var(--u)) 0 calc(14 * var(--u)); }
+/* the garment camera: a tall frame with corner marks instead of the body outline */
+.k-garment-frame { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(72vw, 52vh); aspect-ratio: 3 / 4; pointer-events: none; border: calc(3 * var(--u)) dashed rgba(250,247,242,.55); border-radius: calc(18 * var(--u)); }
+.k-garment-frame i { position: absolute; width: calc(70 * var(--u)); height: calc(70 * var(--u)); border: calc(8 * var(--u)) solid var(--paper); }
+.k-garment-frame i:nth-child(1) { left: calc(-6 * var(--u)); top: calc(-6 * var(--u)); border-right: 0; border-bottom: 0; border-top-left-radius: calc(20 * var(--u)); }
+.k-garment-frame i:nth-child(2) { right: calc(-6 * var(--u)); top: calc(-6 * var(--u)); border-left: 0; border-bottom: 0; border-top-right-radius: calc(20 * var(--u)); }
+.k-garment-frame i:nth-child(3) { left: calc(-6 * var(--u)); bottom: calc(-6 * var(--u)); border-right: 0; border-top: 0; border-bottom-left-radius: calc(20 * var(--u)); }
+.k-garment-frame i:nth-child(4) { right: calc(-6 * var(--u)); bottom: calc(-6 * var(--u)); border-left: 0; border-top: 0; border-bottom-right-radius: calc(20 * var(--u)); }

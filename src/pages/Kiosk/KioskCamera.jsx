@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { checkPhoto, warmUpPeopleCheck } from './photoCheck';
+import { checkPhoto, checkGarment, warmUpPeopleCheck } from './photoCheck';
 
 /**
  * The kiosk's camera: a mirror view with a body outline, a 3-2-1, a flash, then the photo to keep or
@@ -9,7 +9,8 @@ import { checkPhoto, warmUpPeopleCheck } from './photoCheck';
  * The preview is mirrored, because people expect a mirror. The photo itself is NOT: writing on a
  * kurta must read the right way round in the try-on.
  */
-export default function KioskCamera({ onPhoto, onCancel }) {
+export default function KioskCamera({ onPhoto, onCancel, garment = null }) {
+  // garment: null for the shopper photo, or { noun, hint } to photograph a garment held up to the screen
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const [phase, setPhase] = useState('starting'); // starting | live | count | checking | review | nocamera
@@ -21,7 +22,7 @@ export default function KioskCamera({ onPhoto, onCancel }) {
 
   useEffect(() => {
     let live = true;
-    warmUpPeopleCheck();
+    if (!garment) warmUpPeopleCheck();
     (async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
@@ -34,7 +35,7 @@ export default function KioskCamera({ onPhoto, onCancel }) {
       }
     })();
     return () => { live = false; streamRef.current?.getTracks().forEach(t => t.stop()); streamRef.current = null; };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the camera starts once per screen
 
   useEffect(() => () => { if (shot?.url) URL.revokeObjectURL(shot.url); }, [shot]);
 
@@ -50,7 +51,7 @@ export default function KioskCamera({ onPhoto, onCancel }) {
     canvas.getContext('2d').drawImage(v, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, cw, ch);
     setFlash(true); setTimeout(() => setFlash(false), reduce ? 0 : 260);
     setPhase('checking');
-    const verdict = await checkPhoto(canvas);
+    const verdict = garment ? checkGarment(canvas) : await checkPhoto(canvas);
     const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
     setShot({ canvas, url: URL.createObjectURL(blob), blob });
     setProblem(verdict.ok ? null : verdict);
@@ -70,7 +71,7 @@ export default function KioskCamera({ onPhoto, onCancel }) {
 
   const retake = () => { if (shot?.url) URL.revokeObjectURL(shot.url); setShot(null); setProblem(null); setPhase('live'); };
   const use = () => {
-    const file = new File([shot.blob], 'kiosk.jpg', { type: 'image/jpeg' });
+    const file = new File([shot.blob], garment ? 'garment.jpg' : 'kiosk.jpg', { type: 'image/jpeg' });
     streamRef.current?.getTracks().forEach(t => t.stop());
     onPhoto({ file, preview: URL.createObjectURL(shot.blob) });
   };
@@ -90,9 +91,13 @@ export default function KioskCamera({ onPhoto, onCancel }) {
       <video ref={videoRef} className="k-cam-video" playsInline muted aria-label="Camera" />
       {phase !== 'review' && (
         <>
+          {garment ? (
+            <div className="k-garment-frame" aria-hidden="true"><i /><i /><i /><i /></div>
+          ) : (
           <svg className="k-outline" viewBox="0 0 320 640" aria-hidden="true">
             <path d="M160 18c27 0 46 21 46 48s-19 50-46 50-46-23-46-50 19-48 46-48zM92 140c18-10 44-14 68-14s50 4 68 14c22 12 32 34 36 60l20 170c2 14-8 24-20 24s-20-8-22-20l-14-120v400c0 14-10 24-24 24s-24-10-24-24V420h-0v234c0 14-10 24-24 24s-24-10-24-24V254l-14 120c-2 12-10 20-22 20s-22-10-20-24l20-170c4-26 14-48 36-60z" />
           </svg>
+          )}
           <div className="k-live"><i />Camera on</div>
         </>
       )}
@@ -112,8 +117,8 @@ export default function KioskCamera({ onPhoto, onCancel }) {
       <div className="k-cam-panel">
         {(phase === 'live' || phase === 'starting') && (
           <>
-            <h2 className="k-h2 k-serif">Stand inside the outline</h2>
-            <p className="k-sub k-light">Head to toe, facing the screen. Arms a little away from your body.</p>
+            <h2 className="k-h2 k-serif">{garment ? `Hold your ${garment.noun} open in the frame` : 'Stand inside the outline'}</h2>
+            <p className="k-sub k-light">{garment ? garment.hint : 'Head to toe, facing the screen. Arms a little away from your body.'}</p>
             <div className="k-row">
               <button type="button" className="k-btn k-quiet-dark" onClick={onCancel}>Back</button>
               <button type="button" className="k-btn k-primary k-grow" onClick={start} disabled={phase !== 'live'}>I'm ready</button>
@@ -134,11 +139,11 @@ export default function KioskCamera({ onPhoto, onCancel }) {
             </>
           ) : (
             <>
-              <h2 className="k-h2 k-serif">Happy with this one?</h2>
-              <p className="k-sub k-light">It's used for every piece you picked.</p>
+              <h2 className="k-h2 k-serif">{garment ? `Is the whole ${garment.noun} clear?` : 'Happy with this one?'}</h2>
+              <p className="k-sub k-light">{garment ? 'Colour, border and pattern should all show. Hands in the photo are fine.' : "It's used for every piece you picked."}</p>
               <div className="k-row">
                 <button type="button" className="k-btn k-quiet-dark" onClick={retake}>Retake</button>
-                <button type="button" className="k-btn k-primary k-grow" onClick={use}>Use this photo</button>
+                <button type="button" className="k-btn k-primary k-grow" onClick={use}>{garment ? 'Use this garment' : 'Use this photo'}</button>
               </div>
             </>
           )

@@ -60,7 +60,7 @@ function fromCatalogue(p) {
   const colours = (p.colours ?? []).map(c => ({ colourName: c.name || null, colourHex: c.hex || null, variantCode: c.variantCode || null, variantCodes: c.variantCode ? [c.variantCode] : [], imageUrl: c.photo || c.garment?.front || null, price: c.price ?? null }))
     .filter(c => c.imageUrl);
   if (!colours.length) return null;
-  const { colours: _c, ...attrs } = p;
+  const attrs = { ...p }; delete attrs.colours;
   return { ...attrs, productCode: p.productCode, title: p.title, dressType: p.dressType, price: p.price ?? colours[0]?.price ?? null, imageUrl: colours[0].imageUrl, colours };
 }
 
@@ -77,7 +77,7 @@ export async function pieces(slug, { page = 1, dressType, colour, filters = {}, 
     const d = r.body || {};
     const items = (d.items ?? []).map(fromCatalogue).filter(Boolean);
     const total = d.total ?? items.length;
-    return { items, hasMore: (d.page ?? page) * (d.pageSize ?? limit) < total, total, counts: d.counts ? { dressType: d.counts.dressTypes ?? {}, colour: d.counts.colours ?? {} } : null, facets: Array.isArray(d.facets) ? d.facets : null, version: d.version || null };
+    return { items, hasMore: (d.page ?? page) * (d.pageSize ?? limit) < total, total, counts: d.counts ? { dressType: d.counts.dressTypes ?? {}, colour: d.counts.colours ?? {} } : null, facets: Array.isArray(d.facets) ? d.facets : null, version: d.version || null, ownGarment: d.settings?.ownGarment === true };
   }
   const q = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (dressType) q.set('dressType', dressType);
@@ -123,10 +123,12 @@ export async function checkCode(clientId, phone, code) {
  */
 export async function generate(clientId, pick, humanImageUrl, proof) {
   if (kioskToken) {
-    const key = `${pick.productCode}|${pick.variantCode ?? ''}|${humanImageUrl}`;
+    const key = pick.own ? `${pick.key}|${humanImageUrl}` : `${pick.productCode}|${pick.variantCode ?? ''}|${humanImageUrl}`;
     if (!requestIds.has(key)) requestIds.set(key, crypto.randomUUID());
     const requestId = requestIds.get(key);
-    let r = await ours('/api/kiosk/generate', { method: 'POST', token: kioskToken, body: { requestId, productCode: pick.productCode, ...(pick.variantCode ? { variant: pick.variantCode } : {}), humanImageUrl } });
+    let r = await ours('/api/kiosk/generate', { method: 'POST', token: kioskToken, body: pick.own
+      ? { requestId, kind: 'own', garmentImageUrl: pick.garmentUrl, category: pick.category, humanImageUrl }
+      : { requestId, productCode: pick.productCode, ...(pick.variantCode ? { variant: pick.variantCode } : {}), humanImageUrl } });
     // Already running (a retry after a drop): wait for it rather than starting another.
     for (let i = 0; r.status === 202 && i < 40; i++) {
       await new Promise(ok => setTimeout(ok, 4000));
@@ -137,6 +139,8 @@ export async function generate(clientId, pick, humanImageUrl, proof) {
     if (r.status === 429 && r.body?.error === 'RESTING') return { resting: true };
     if (r.status === 429 || r.status === 503) return { busy: true };
     if (r.status === 404) { requestIds.delete(key); return { gone: true }; }
+    if (r.status === 403 && r.body?.error === 'OWN_OFF') { requestIds.delete(key); return { ownOff: true }; }
+    if (r.status === 400 && /BAD_(PHOTO|GARMENT)/.test(r.body?.error || '')) { requestIds.delete(key); return { badPhoto: r.body.error === 'BAD_GARMENT' ? 'garment' : 'person' }; }
     if (r.status === 401) return { failed: true, signedOut: true };
     requestIds.delete(key);
     return { failed: true };
