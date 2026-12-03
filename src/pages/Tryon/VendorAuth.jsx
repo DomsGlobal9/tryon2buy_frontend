@@ -80,7 +80,7 @@ export default function VendorAuth() {
         setError('Please enter your boutique or store name.');
         return;
       }
-      if (!email.trim()) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
         setError('Please enter a valid business email address.');
         return;
       }
@@ -326,7 +326,7 @@ export default function VendorAuth() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="vendor@store.com"
+                    placeholder="you@yourboutique.com"
                     className="w-full pl-12 pr-4 py-3.5 bg-white border border-[#1A1410]/10 rounded-xl text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all shadow-sm"
                   />
                 </div>

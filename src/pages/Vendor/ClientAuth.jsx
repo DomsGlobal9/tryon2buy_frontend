@@ -39,6 +39,10 @@ export default function ClientAuth() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
+    // Our own messages, like the merchant sign-in (the browser's bubble said "Please fill out this field").
+    if (!email.trim()) { setError('Please enter your business email address.'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setError('Please enter a valid business email address.'); return; }
+    if (!password.trim()) { setError('Please enter your password to sign in.'); return; }
     setLoading(true);
 
     const endpoint = '/api/auth/vendor/login';
@@ -115,7 +119,7 @@ export default function ClientAuth() {
         )}
 
         {/* Auth Form */}
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
 
           {/* Email */}
           <div className="flex flex-col gap-2">
@@ -127,7 +131,7 @@ export default function ClientAuth() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="client@brand.com"
+                placeholder="you@yourbrand.com"
                 className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:border-accent transition-all placeholder-gray-600"
               />
             </div>
