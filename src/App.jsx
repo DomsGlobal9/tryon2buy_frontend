@@ -114,8 +114,10 @@ export default function App() {
           <Route path="/try/:clientId/:productCode" element={<TryOnList />} />
 
           {/* A shop's standing screen: /kiosk/<Inventory clientId>?shop=<online shop slug>. */}
-          <Route path="/kiosk" element={<KioskPage />} />
-          <Route path="/kiosk/:clientId" element={<KioskPage />} />
+          {/* Kiosk set aside (KIOSK_ENABLED in config.js): its screens are not served at all, so
+              /kiosk/... falls through to "We couldn't find that page". */}
+          {KIOSK_ENABLED && <Route path="/kiosk" element={<KioskPage />} />}
+          {KIOSK_ENABLED && <Route path="/kiosk/:clientId" element={<KioskPage />} />}
           <Route path="/looks" element={<LooksPage />} />
 
           {/* Said, not silently redirected: a mistyped or dead link used to land on the home
