@@ -3,6 +3,7 @@ import React, { lazy, Suspense } from 'react';
 // downloaded in full before a phone could show anything.
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { getVendorToken, isGuestMode, loginPath, isB2B } from './utils/auth';
+import { KIOSK_ENABLED } from './config';
 const loadTryonWorkspace = () => import('./pages/Tryon/TryonWorkspace');
 const TryonWorkspace = lazy(loadTryonWorkspace);
 const loadVendorGallery = () => import('./pages/Tryon/VendorGallery');
@@ -96,7 +97,7 @@ export default function App() {
           <Route path="/gallery" element={<VendorRoute><VendorGallery /></VendorRoute>} />
           <Route path="/vendor/catalog" element={<VendorRoute b2bOnly><VendorCatalog /></VendorRoute>} />
           <Route path="/vendor/upload" element={<VendorRoute b2bOnly><VendorUpload /></VendorRoute>} />
-          <Route path="/vendor/kiosk" element={<VendorRoute b2bOnly><KioskSettings /></VendorRoute>} />
+          <Route path="/vendor/kiosk" element={KIOSK_ENABLED ? <VendorRoute b2bOnly><KioskSettings /></VendorRoute> : <Navigate to="/vendor/catalog" replace />} />
           <Route path="/vendor/preview/:id" element={<VendorRoute b2bOnly><VendorTryon /></VendorRoute>} />
 
           {/* Customer Interface (Public) */}

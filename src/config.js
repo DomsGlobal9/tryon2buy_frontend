@@ -2,6 +2,13 @@
 export const API_URL = import.meta.env.VITE_API_URL || '';
 
 /**
+ * The shop-floor kiosk is set aside for now (3 Dec 2026, the owner's decision; Inventory hid its side too).
+ * Off: the Kiosk tab and the owner's kiosk page are hidden. The kiosk screen itself (/kiosk/...) and
+ * its server routes stay, so a screen already set up keeps working. Set to true to bring it all back.
+ */
+export const KIOSK_ENABLED = false;
+
+/**
  * Scaleezy Inventory, which owns the garments reached by scanning the QR code on a tag.
  *
  * A second backend rather than ours, because the shop's gateway key lives there and must never
