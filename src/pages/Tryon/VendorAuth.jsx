@@ -207,7 +207,7 @@ export default function VendorAuth() {
           
           <button 
             onClick={handleHomeNav}
-            className="absolute top-8 left-6 sm:left-12 md:left-24 inline-flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-muted hover:text-[#1a1410] transition-colors"
+            className="tap-target absolute top-8 left-6 sm:left-12 md:left-24 inline-flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-muted hover:text-[#1a1410] transition-colors"
           >
             <ChevronLeft className="w-4 h-4" />
             Back to Home
@@ -349,7 +349,7 @@ export default function VendorAuth() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-[#1a1410] focus:outline-none p-1"
+                    className="tap-target absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-[#1a1410] focus:outline-none p-1"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -378,7 +378,7 @@ export default function VendorAuth() {
                 <button
                   type="button"
                   onClick={handleClientPortalNav}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1A1410] hover:text-accent transition-colors pb-0.5 border-b border-[#1A1410]/20 hover:border-accent"
+                  className="relative tap-target inline-flex items-center gap-1.5 text-xs font-bold text-[#1A1410] hover:text-accent transition-colors pb-0.5 border-b border-[#1A1410]/20 hover:border-accent"
                 >
                   Access B2B Client Portal <ArrowRight className="w-3 h-3" />
                 </button>

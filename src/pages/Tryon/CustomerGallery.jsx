@@ -59,7 +59,7 @@ export default function CustomerGallery() {
   return (
     <div className="bg-paper min-h-[100dvh] font-sans text-ink flex flex-col">
       <header className="h-14 shrink-0 bg-white border-b border-line flex items-center px-4 md:px-6">
-        <button type="button" onClick={() => navigate('/')} aria-label="TryOn2Buy home">
+        <button type="button" onClick={() => navigate('/')} aria-label="TryOn2Buy home" className="relative tap-target">
           <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="h-6 md:h-9 object-contain" />
         </button>
         <span className="flex-1" />

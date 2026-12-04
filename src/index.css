@@ -95,3 +95,9 @@ body:has(header[data-appbar]) button:not(:disabled):active { transform: scale(.9
   body:has(header[data-appbar]) button:not(:disabled):active { transform: none; }
   body:has(header[data-appbar]) *, body:has(header[data-appbar]) *::before, body:has(header[data-appbar]) *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
+
+/* A bigger touch area without a bigger look (4 Dec 2026): small text links and icon buttons were
+   16-20px tall, under the 24px minimum a thumb can hit reliably. The invisible ring below widens the
+   tap area by ~12px around the item; nothing visible changes. The item must be positioned
+   (relative/absolute) -- the helper never sets that itself, so it cannot move an item. */
+.tap-target::after { content: ''; position: absolute; inset: -12px -8px; }

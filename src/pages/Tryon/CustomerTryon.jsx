@@ -712,7 +712,7 @@ export default function CustomerTryon() {
   );
 
   return (
-    <div className="h-[100dvh] flex flex-col bg-paper font-sans text-ink antialiased">
+    <div className="h-[100dvh] flex flex-col bg-white md:bg-paper font-sans text-ink antialiased">
       <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileChange} className="hidden" />
       <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
 
@@ -747,7 +747,7 @@ export default function CustomerTryon() {
         </aside>
 
         {/* The picture */}
-        <main className="flex-1 min-w-0 min-h-[560px] md:min-h-0 flex flex-col">
+        <main className="flex-1 min-w-0 min-h-[560px] md:min-h-0 flex flex-col bg-paper">
           <div className="flex-1 min-h-0 flex items-center justify-center p-4 md:p-6">
             <div className="relative h-full max-h-[72vh] md:max-h-none aspect-[3/4] max-w-full rounded-lg overflow-hidden bg-[#ece4d8]">
               {tryonState !== 'generated' && (
@@ -797,7 +797,7 @@ export default function CustomerTryon() {
           </div>
 
           {tryonState === 'generated' ? (
-            <div className="shrink-0 bg-white border-t border-line">
+            <div className="sticky bottom-0 shrink-0 bg-white border-t border-line pb-[env(safe-area-inset-bottom)]">
               <div className="flex items-center justify-between px-4 md:px-6 pt-3">
                 <h3 className="text-[14px] font-semibold">Change the look</h3>
                 <button type="button" onClick={startGeneration} disabled={busy || !selectedImage}
@@ -826,7 +826,7 @@ export default function CustomerTryon() {
                 ) : (
                   <button type="button" onClick={tab === 'background' ? applyBackground : applyModification} disabled={busy}
                     className="h-11 w-full rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:opacity-60">
-                    {busy ? 'Updating your picture\u2026' : tab === 'background' ? 'Apply this background' : `Apply these ${tab === 'sleeve' ? 'sleeves' : 'neck'}`}
+                    {busy ? 'Updating your picture\u2026' : tab === 'background' ? 'Apply this background' : (tab === 'sleeve' ? 'Apply these sleeves' : 'Apply this neckline')}
                   </button>
                 )}
               </div>

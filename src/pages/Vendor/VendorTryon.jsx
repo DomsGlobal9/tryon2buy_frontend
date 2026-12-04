@@ -954,7 +954,7 @@ export default function VendorTryon() {
   );
 
   return (
-    <div className="h-[100dvh] flex flex-col bg-paper font-sans text-ink antialiased">
+    <div className="h-[100dvh] flex flex-col bg-white lg:bg-paper font-sans text-ink antialiased">
       <AppBar homeTo={homePath()} back={homePath()} links={B2B_LINKS} right={<HowItWorks page="fitting" />} />
 
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
@@ -972,7 +972,7 @@ export default function VendorTryon() {
           </div>
         </aside>
 
-        <main className="flex-1 min-w-0 min-h-[560px] lg:min-h-0 flex flex-col">
+        <main className="flex-1 min-w-0 min-h-[560px] lg:min-h-0 flex flex-col bg-paper">
           <div className="flex-1 min-h-0 flex items-center justify-center gap-3 p-4 md:p-6">
             <div className="relative h-full max-h-[72vh] lg:max-h-none aspect-[3/4] max-w-full rounded-lg overflow-hidden bg-[#ece4d8]">
               {tryonState === 'generated' ? (
@@ -1035,7 +1035,7 @@ export default function VendorTryon() {
             </div>
           )}
 
-          <div className="sticky bottom-0 shrink-0 bg-white border-t border-line px-4 md:px-6 py-3">
+          <div className="sticky bottom-0 shrink-0 bg-white border-t border-line px-4 md:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {actionError && <p role="alert" className="text-[13px] text-accent-dark mb-2">{actionError}</p>}
             {photoWithdrawn && <p role="status" className="text-[13px] text-ink mb-2">That photo was removed on another device. Add the customer photo again to carry on.</p>}
             {outfitWithdrawn && <p role="status" className="text-[13px] text-muted mb-2">This outfit was taken off the shop's list on another device. You can still try it on here.</p>}

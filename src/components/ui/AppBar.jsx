@@ -25,7 +25,7 @@ export default function AppBar({ links = [], right = null, homeTo = '/', back = 
           <ArrowLeft className="w-[18px] h-[18px]" />
         </button>
       )}
-      <button type="button" onClick={() => navigate(homeTo)} className="shrink-0" aria-label="TryOn2Buy home">
+      <button type="button" onClick={() => navigate(homeTo)} className="shrink-0 relative tap-target" aria-label="TryOn2Buy home">
         <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="h-5 md:h-9 object-contain" />
       </button>
       <nav className="hidden lg:flex h-full gap-5">

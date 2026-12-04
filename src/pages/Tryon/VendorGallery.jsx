@@ -171,7 +171,7 @@ export default function VendorGallery() {
                     <p className="text-[13.5px] font-medium truncate">{categoryLabel(gen.category) || 'Look'}</p>
                     <p className="text-[12px] text-muted">{dateOf(gen.createdAt)}</p>
                   </div>
-                  <button type="button" onClick={() => copyLink(gen.id)} className="text-[12.5px] text-muted hover:text-ink whitespace-nowrap pt-0.5">
+                  <button type="button" onClick={() => copyLink(gen.id)} className="relative tap-target text-[12.5px] text-muted hover:text-ink whitespace-nowrap pt-0.5">
                     {copiedId === gen.id ? 'Copied' : 'Copy link'}
                   </button>
                 </div>

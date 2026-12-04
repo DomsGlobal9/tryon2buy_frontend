@@ -84,7 +84,7 @@ export default function ClientAuth() {
 
       <button 
         onClick={() => navigate('/')}
-        className="absolute top-6 left-6 md:top-10 md:left-10 inline-flex items-center gap-1.5 text-xs uppercase font-bold tracking-widest text-[#f6ad55] hover:text-white transition-colors z-20"
+        className="tap-target absolute top-6 left-6 md:top-10 md:left-10 inline-flex items-center gap-1.5 text-xs uppercase font-bold tracking-widest text-[#f6ad55] hover:text-white transition-colors z-20"
       >
         <ChevronLeft className="w-4 h-4" />
         <span>Back to Home</span>
@@ -154,7 +154,7 @@ export default function ClientAuth() {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-4 top-3.5 text-gray-400 hover:text-white transition-colors focus:outline-none"
+                className="tap-target absolute right-4 top-3.5 text-gray-400 hover:text-white transition-colors focus:outline-none"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -183,7 +183,7 @@ export default function ClientAuth() {
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="text-[11px] font-bold uppercase tracking-widest text-[#f6ad55] hover:text-white transition-colors flex items-center justify-center gap-1.5"
+              className="relative tap-target text-[11px] font-bold uppercase tracking-widest text-[#f6ad55] hover:text-white transition-colors flex items-center justify-center gap-1.5"
             >
               Go to Studio Portal <ArrowRight className="w-3 h-3" />
             </button>

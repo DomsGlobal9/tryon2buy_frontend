@@ -719,7 +719,7 @@ export default function TryonWorkspace({ onExit }) {
           <section className="px-5 py-4 border-b border-line">
             <div className="flex items-baseline justify-between mb-2.5">
               <h3 className="text-[13px] font-semibold">Garment photos</h3>
-              <button type="button" onClick={() => setShowSampleModal(true)} className="text-[12.5px] text-accent font-medium hover:underline underline-offset-2">Use sample photos</button>
+              <button type="button" onClick={() => setShowSampleModal(true)} className="relative tap-target text-[12.5px] text-accent font-medium hover:underline underline-offset-2">Use sample photos</button>
             </div>
             <div className={`grid gap-2.5 ${activeSlots.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
               {activeSlots.map(renderSlot)}
