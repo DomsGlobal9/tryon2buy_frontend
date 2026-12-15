@@ -42,13 +42,16 @@ const saveList = (clientId, list) => {
   try { localStorage.setItem(KEY(clientId), JSON.stringify(list)); } catch { /* private window: the list lives in this tab */ }
 };
 
+/** Where a tag link was opened from (?source=, e.g. label-sheet), passed on with the heart; null when absent. */
+const sourceOf = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 40) : null);
+
 /** The shop, garment and colour a TryOn2Buy tag's QR points at, or null. */
 export function parseTag(text) {
   try {
     const url = new URL(String(text).trim());
     const m = /^\/try\/([^/]+)\/([^/]+)\/?$/.exec(url.pathname);
     if (!m || m[2] === 'list') return null;
-    return { clientId: decodeURIComponent(m[1]), productCode: decodeURIComponent(m[2]), variant: url.searchParams.get('variant') || null };
+    return { clientId: decodeURIComponent(m[1]), productCode: decodeURIComponent(m[2]), variant: url.searchParams.get('variant') || null, source: sourceOf(url.searchParams.get('source')) };
   } catch { return null; }
 }
 
@@ -111,7 +114,7 @@ function TryOnList() {
   useEffect(() => { if (!note) return undefined; const t = setTimeout(() => setNote(null), 4000); return () => clearTimeout(t); }, [note]);
   const patch = (key, change) => setList(l => ({ ...l, items: l.items.map(i => (i.key === key ? { ...i, ...change } : i)) }));
 
-  const add = async (code, variant) => {
+  const add = async (code, variant, source = null) => {
     const key = keyOf(code, variant);
     const now = loadList(clientId);
     if (now.items.some(i => i.key === key || (!variant && i.productCode === code))) { setNote('That piece is already in your list.'); return; }
@@ -124,7 +127,8 @@ function TryOnList() {
     const item = {
       key: keyOf(code, garment.variantCode ?? null), productCode: garment.productCode, title: garment.title,
       variantCode: garment.variantCode ?? null, colourName: garment.colourName ?? null,
-      imageUrl: garment.imageUrl, colours, status: 'new', resultUrl: null, liked: false, message: null
+      imageUrl: garment.imageUrl, colours, status: 'new', resultUrl: null, liked: false, message: null,
+      ...(source ? { source } : {})
     };
     // The tag may have named a colour the shop does not know: it comes back as the garment without one,
     // which can be in the list already. Checked against what came back, not what was scanned.
@@ -140,7 +144,7 @@ function TryOnList() {
   useEffect(() => {
     if (!productCode || started.current === productCode) return;
     started.current = productCode;
-    add(productCode, search.get('variant')).finally(() => navigate(`/try/${encodeURIComponent(clientId)}/list`, { replace: true }));
+    add(productCode, search.get('variant'), sourceOf(search.get('source'))).finally(() => navigate(`/try/${encodeURIComponent(clientId)}/list`, { replace: true }));
   }, [productCode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onScanned = (text) => {
@@ -151,7 +155,7 @@ function TryOnList() {
       setOtherShopTag(tag);
       return;
     }
-    add(tag.productCode, tag.variant);
+    add(tag.productCode, tag.variant, tag.source);
   };
 
   const choose = (e) => {
@@ -230,10 +234,10 @@ function TryOnList() {
      * that colour is sent as the liked one instead.
      */
     const otherLiked = items.find(x => x.key !== item.key && x.productCode === item.productCode && x.liked);
-    const send = !liked && otherLiked ? { liked: true, variant: otherLiked.variantCode } : { liked, variant: item.variantCode };
+    const send = !liked && otherLiked ? { liked: true, variant: otherLiked.variantCode, source: otherLiked.source } : { liked, variant: item.variantCode, source: item.source };
     fetch(`${INVENTORY_API_URL}/api/v1/public/tryon/${encodeURIComponent(clientId)}/${encodeURIComponent(item.productCode)}/liked`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: proof, liked: send.liked, ...(send.variant ? { variant: send.variant } : {}) })
+      body: JSON.stringify({ token: proof, liked: send.liked, ...(send.variant ? { variant: send.variant } : {}), ...(send.source ? { source: send.source } : {}) })
     }).catch(() => undefined);
   };
 
