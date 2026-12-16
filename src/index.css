@@ -122,3 +122,34 @@ body:has(header[data-appbar]) button:not(:disabled):active { transform: scale(.9
   .gt-thread, .gt-sparks { display: none; }
   .gt-fill, .gt-pop, .gt-shrink { animation: none; }
 }
+
+/* "How it works" language row (16 Dec 2026, same pass as Inventory): one bead glides to the language picked,
+   then the words write themselves in, line by line. Opening plays nothing. */
+.hiw-langs { position: relative; display: flex; gap: 6px; padding: 4px 20px 12px; overflow-x: auto; scrollbar-width: none; }
+.hiw-langs::-webkit-scrollbar { display: none; }
+.hiw-lang { position: relative; z-index: 1; flex: 0 0 auto; min-height: 36px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--color-line); background: transparent; color: var(--color-muted); font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: color 200ms ease-out; }
+.hiw-lang.on { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
+.hiw-lang.beaded.on { background: transparent; border-color: transparent; }
+.hiw-lang:focus-visible { outline: 2px solid var(--color-accent, #c2410c); outline-offset: 2px; }
+.hiw-bead { position: absolute; left: 0; top: 0; border-radius: 999px; pointer-events: none; background: var(--color-ink); }
+.hiw-bead.glide { transition: transform 300ms cubic-bezier(.16, 1, .3, 1), width 300ms cubic-bezier(.16, 1, .3, 1); }
+.hiw-ink > :not(ol):not(ul), .hiw-ink li { animation: hiw-ink 300ms cubic-bezier(.16, 1, .3, 1) both; }
+.hiw-ink > :nth-child(2), .hiw-ink li:nth-child(2) { animation-delay: 30ms; }
+.hiw-ink > :nth-child(3), .hiw-ink li:nth-child(3) { animation-delay: 60ms; }
+.hiw-ink > :nth-child(4), .hiw-ink li:nth-child(4) { animation-delay: 90ms; }
+.hiw-ink > :nth-child(5), .hiw-ink li:nth-child(5) { animation-delay: 120ms; }
+.hiw-ink > :nth-child(6), .hiw-ink li:nth-child(6) { animation-delay: 150ms; }
+.hiw-ink > :nth-child(7), .hiw-ink li:nth-child(7) { animation-delay: 180ms; }
+.hiw-ink > :nth-child(8), .hiw-ink li:nth-child(8) { animation-delay: 210ms; }
+.hiw-ink > :nth-child(n+9), .hiw-ink li:nth-child(n+9) { animation-delay: 240ms; }
+@keyframes hiw-ink {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-4px); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); transform: none; }
+}
+@keyframes hiw-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .hiw-bead.glide { transition: none; }
+  .hiw-ink > :not(ol):not(ul), .hiw-ink li { animation: hiw-fade 150ms ease-out both; animation-delay: 0s !important; }
+}
