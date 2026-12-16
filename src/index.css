@@ -101,3 +101,24 @@ body:has(header[data-appbar]) button:not(:disabled):active { transform: scale(.9
    tap area by ~12px around the item; nothing visible changes. The item must be positioned
    (relative/absolute) -- the helper never sets that itself, so it cannot move an item. */
 .tap-target::after { content: ''; position: absolute; inset: -12px -8px; }
+
+/* ── The try-on result's heart: "gold thread" (components/GoldThreadHeart.jsx) ── */
+.gt-thread { animation: gt-draw 520ms ease-in-out forwards, gt-thread-out 200ms ease-out 640ms forwards; }
+@keyframes gt-draw { from { stroke-dashoffset: var(--gt-len); } to { stroke-dashoffset: 0; } }
+@keyframes gt-thread-out { to { opacity: 0; } }
+/* the crimson waits for the thread, then the heart pops */
+.gt-fill { animation: gt-fill-in 1ms linear 520ms both; }
+@keyframes gt-fill-in { from { fill-opacity: 0; stroke-opacity: 0; } to { fill-opacity: 1; stroke-opacity: 1; } }
+.gt-pop { transform-origin: 50% 55%; animation: gt-pop 320ms ease-out 520ms both; }
+@keyframes gt-pop { 0% { transform: scale(1); } 45% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.gt-shrink { transform-origin: 50% 55%; animation: gt-shrink 220ms ease-out both; }
+@keyframes gt-shrink { 0% { transform: scale(1); } 50% { transform: scale(0.85); } 100% { transform: scale(1); } }
+/* five sparkles rise ~18px from inside the heart and fade; they never take a tap */
+.gt-sparks { position: absolute; inset: 0; pointer-events: none; }
+.gt-sparks i { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #d9a441; opacity: 0;
+  box-shadow: 0 0 4px rgba(217, 164, 65, .7); animation: gt-spark 700ms ease-out both; }
+@keyframes gt-spark { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px) scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .gt-thread, .gt-sparks { display: none; }
+  .gt-fill, .gt-pop, .gt-shrink { animation: none; }
+}

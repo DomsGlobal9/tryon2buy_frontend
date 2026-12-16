@@ -7,6 +7,7 @@ import { saveToHistory, getActiveImage } from '../../utils/imageStore';
 import QrScanner from '../../components/QrScanner';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import ShopperNumberGate, { heldShopProof, dropShopProof } from '../../components/ShopperNumberGate';
+import GoldThreadHeart from '../../components/GoldThreadHeart';
 
 /**
  * A try-on LIST (owner, 28 Oct): scan one tag, scan more, take ONE photo, and see yourself in all of
@@ -230,22 +231,42 @@ function TryOnList() {
     } finally { setRunning(false); }
   };
 
-  const like = (item) => {
-    const liked = !item.liked;
-    patch(item.key, { liked });
-    if (!proof) return;
+  // Rapid taps (like, unlike, like): only the final state goes to the shop, ~400 ms after the last tap,
+  // and never a stale one. A pending heart is sent at once if the page is left.
+  const latest = useRef(items); latest.current = items;
+  const pendingHearts = useRef(new Map());          // productCode -> timer
+  const lastSent = useRef(new Map());               // productCode -> JSON of the last body sent
+  const sendHeart = (productCode, keepalive = false) => {
+    const list = latest.current;
+    const hearted = list.find(x => x.productCode === productCode && x.liked);
+    const any = list.find(x => x.productCode === productCode);
+    if (!any || !proof) return;
     /*
      * The shop keeps one heart per garment (the Customer card lists garments). Taking the heart off
      * one colour must not take it off the garment while another colour of it is still hearted here:
      * that colour is sent as the liked one instead.
      */
-    const otherLiked = items.find(x => x.key !== item.key && x.productCode === item.productCode && x.liked);
-    const send = !liked && otherLiked ? { liked: true, variant: otherLiked.variantCode, source: otherLiked.source } : { liked, variant: item.variantCode, source: item.source };
-    fetch(`${INVENTORY_API_URL}/api/v1/public/tryon/${encodeURIComponent(clientId)}/${encodeURIComponent(item.productCode)}/liked`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: proof, liked: send.liked, ...(send.variant ? { variant: send.variant } : {}), ...(send.source ? { source: send.source } : {}) })
-    }).catch(() => undefined);
+    const send = hearted ? { liked: true, variant: hearted.variantCode, source: hearted.source } : { liked: false, variant: (lastTapped.current.get(productCode) ?? any).variantCode, source: (lastTapped.current.get(productCode) ?? any).source };
+    const body = JSON.stringify({ token: proof, liked: send.liked, ...(send.variant ? { variant: send.variant } : {}), ...(send.source ? { source: send.source } : {}) });
+    if (lastSent.current.get(productCode) === body) return;     // nothing changed since the last one sent
+    lastSent.current.set(productCode, body);
+    fetch(`${INVENTORY_API_URL}/api/v1/public/tryon/${encodeURIComponent(clientId)}/${encodeURIComponent(productCode)}/liked`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive
+    }).catch(() => lastSent.current.delete(productCode));
   };
+  const lastTapped = useRef(new Map());             // productCode -> the colour last tapped (for an un-like)
+  const like = (item) => {
+    patch(item.key, { liked: !item.liked });
+    lastTapped.current.set(item.productCode, item);
+    if (!proof) return;
+    clearTimeout(pendingHearts.current.get(item.productCode));
+    pendingHearts.current.set(item.productCode, setTimeout(() => { pendingHearts.current.delete(item.productCode); sendHeart(item.productCode); }, 400));
+  };
+  useEffect(() => {
+    const flush = () => { for (const [code, t] of pendingHearts.current) { clearTimeout(t); sendHeart(code, true); } pendingHearts.current.clear(); };
+    window.addEventListener('pagehide', flush);
+    return () => { window.removeEventListener('pagehide', flush); flush(); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
 
   // ── The number, before anything else, when this shop asks for it ──
@@ -392,10 +413,8 @@ function TryOnList() {
               {photo?.preview && (
                 <button type="button" {...hold} className="absolute bottom-3 left-3 bg-white/90 rounded-full px-4 h-11 text-[12px] font-semibold select-none">{comparing ? 'Your photo' : 'Hold to compare'}</button>
               )}
-              <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => like(i)} aria-pressed={i.liked} aria-label={i.liked ? 'Liked' : 'Like this one'}
-                className="absolute bottom-3 right-3 w-12 h-12 rounded-full bg-white shadow-lg grid place-items-center active:scale-95 transition-transform">
-                <Heart className={`w-6 h-6 ${i.liked ? 'fill-[#d6334a] text-[#d6334a]' : 'text-[#1a1410]'}`} />
-              </button>
+              <GoldThreadHeart liked={i.liked} onToggle={() => like(i)}
+                className="absolute bottom-3 right-3 w-12 h-12 rounded-full bg-white shadow-lg grid place-items-center active:scale-95 transition-transform" />
             </div>
           </div>
 
