@@ -48,7 +48,7 @@ export default function Dialog({ open, onClose, title, heading, subheader, close
           className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-ink/40"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={scrimExit}
           transition={{ duration: 0.2, ease: 'easeOut' }}
-          onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
+          onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); onClose?.(); } }}
           role="dialog" aria-modal="true" aria-label={title} lang={lang}
         >
           <motion.div
