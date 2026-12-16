@@ -117,7 +117,13 @@ function TryOnList() {
   const add = async (code, variant, source = null) => {
     const key = keyOf(code, variant);
     const now = loadList(clientId);
-    if (now.items.some(i => i.key === key || (!variant && i.productCode === code))) { setNote('That piece is already in your list.'); return; }
+    const same = (i) => i.key === key || (!variant && i.productCode === code);
+    if (now.items.some(same)) {
+      // Already here (say, first opened online) and now scanned in the shop: it keeps that source.
+      if (source) setList(l => ({ ...l, items: l.items.map(i => (same(i) && !i.source ? { ...i, source } : i)) }));
+      setNote('That piece is already in your list.');
+      return;
+    }
     if (now.items.length >= LIST_MAX) { setNote(`Your list is full (${LIST_MAX}). Try these on, or remove one first.`); return; }
     setAdding(true); setNote(null);
     const { garment, error } = await lookUp(clientId, code, variant);
