@@ -10,10 +10,13 @@ import { POPUP_LANGS, useHelpLang, chrome, popupsIn, wholeOrEnglish } from '../.
  *
  * In five languages (16 Dec 2026, owner: "all how it works also should be in all langs", same pass as Inventory):
  * the panel opens in the language saved in `scaleezy_help_lang`, with a row of languages under the title. Changing it
- * glides one bead to the new language and the words write themselves in; opening plays nothing.
+ * glides one bead to the new language and the words write themselves in. Opening: the box grows out of the button
+ * (a sheet rises on phones) and the words write in once it has landed; closing plays it backwards.
  */
 export default function HowItWorks({ page, compact = false, className = '' }) {
   const [open, setOpen] = useState(false);
+  const btn = useRef(null);
+  const [origin, setOrigin] = useState(null);
   const [lang, setLang] = useHelpLang();
   const [tr, setTr] = useState(null);
   const en = HELP[page];
@@ -29,16 +32,22 @@ export default function HowItWorks({ page, compact = false, className = '' }) {
   if (!en) return null;
   // English until the chosen language has loaded, and whenever its text is not whole.
   const h = tr?.lang === lang ? wholeOrEnglish(en, tr.words) : en;
-  const close = () => setOpen(false);
+  const show = () => {
+    const r = btn.current?.getBoundingClientRect();
+    setOrigin(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null);
+    setOpen(true);
+  };
+  // Escape, a tap outside, the cross and Got it all come here; the dialog plays its way out, focus goes back home.
+  const close = () => { setOpen(false); btn.current?.focus({ preventScroll: true }); };
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={`How it works: ${en.title}`} data-how-it-works={page}
+      <button ref={btn} type="button" onClick={show} aria-label={`How it works: ${en.title}`} data-how-it-works={page}
         className={`h-9 px-2 md:px-3 rounded-md inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink hover:bg-soft transition-colors whitespace-nowrap ${className}`}>
         <CircleHelp className="w-4 h-4" />
         {!compact && <span className="hidden sm:inline">How it works</span>}
       </button>
-      <Dialog open={open} onClose={close} title={h.title} lang={lang} closeLabel={chrome(lang, 'close')}
+      <Dialog open={open} onClose={close} origin={origin} title={h.title} lang={lang} closeLabel={chrome(lang, 'close')}
         heading={<span key={ink.key} className={`block ${ink.className}`}><span className="block">{h.title}</span></span>}
         subheader={<PopupLangs lang={lang} setLang={setLang} />}>
         <div key={ink.key} className={ink.className} data-how-it-works-dialog={page}>
@@ -70,8 +79,8 @@ export default function HowItWorks({ page, compact = false, className = '' }) {
 }
 
 /**
- * The words "write themselves in" after a language change. A new key per language makes React draw the text afresh,
- * which starts the CSS reveal (.hiw-ink). Nothing plays when the panel opens, only after a change while it is open.
+ * The words "write themselves in": on opening (after the box has landed, .hiw-ink-open adds 140ms) and again after a
+ * language change. A new key per language makes React draw the text afresh, which starts the CSS reveal (.hiw-ink).
  */
 function useInk(lang, open) {
   const base = useRef(lang);
@@ -80,7 +89,7 @@ function useInk(lang, open) {
   if (open && !wasOpen.current) { base.current = lang; changed.current = false; }
   wasOpen.current = open;
   if (open && lang !== base.current) changed.current = true;
-  return changed.current ? { key: `ink-${lang}`, className: 'hiw-ink' } : { key: 'ink', className: '' };
+  return changed.current ? { key: `ink-${lang}`, className: 'hiw-ink' } : { key: 'ink-open', className: 'hiw-ink hiw-ink-open' };
 }
 
 /** The row of languages. One bead marks the chosen one and glides to a new choice; it sits still on opening. */
