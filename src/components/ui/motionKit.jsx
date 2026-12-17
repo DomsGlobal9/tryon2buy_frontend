@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 
 /** Calm house easing: quick out, long settle. */
 const EASE = [0.22, 1, 0.36, 1];
@@ -174,6 +174,50 @@ function ZoomImage({ src, alt }) {
         style={{ transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transition: anim ? 'transform 220ms cubic-bezier(.16,1,.3,1)' : 'none' }} />
       {t.s === 1 && <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-ink/70 px-3 py-1 text-[12px] text-white">Tap or pinch to zoom</span>}
     </div>
+  );
+}
+
+/**
+ * A sheet that comes up from the bottom of a phone screen (17 Dec 2026, shopper "Change the
+ * look"). Closes on a tap outside, a swipe down, the cross or Escape; focus moves into it when it
+ * opens. Reduced motion: it fades instead of sliding.
+ */
+export function BottomSheet({ open, onClose, children, label = 'Change the look' }) {
+  const reduce = useReducedMotion();
+  const panel = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
+    window.addEventListener('keydown', onKey);
+    const t = setTimeout(() => panel.current?.focus({ preventScroll: true }), 50);
+    return () => { window.removeEventListener('keydown', onKey); clearTimeout(t); };
+  }, [open, onClose]);
+  return (
+    <AnimatePresence>
+      {open && (
+        <div key="sheet" className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-labelledby="look-sheet-title" aria-label={label}>
+          <motion.div className="absolute inset-0 bg-ink/40" onClick={onClose}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0.12 : 0.22 }} />
+          <motion.div ref={panel} tabIndex={-1} data-look-sheet
+            className="absolute inset-x-0 bottom-0 bg-white rounded-t-2xl shadow-[0_-8px_30px_rgba(26,20,16,0.18)] pb-[env(safe-area-inset-bottom)] outline-none max-h-[85dvh] overflow-y-auto"
+            initial={reduce ? { opacity: 0 } : { y: '100%' }}
+            animate={reduce ? { opacity: 1 } : { y: 0 }}
+            exit={reduce ? { opacity: 0 } : { y: '100%' }}
+            transition={reduce ? { duration: 0.12 } : { type: 'tween', duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            drag={reduce ? false : 'y'} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }} dragSnapToOrigin
+            onDragEnd={(_, info) => { if (info.offset.y > 90 || info.velocity.y > 600) onClose?.(); }}>
+            <div className="flex items-center justify-center pt-2.5 pb-1 cursor-grab active:cursor-grabbing touch-none">
+              <span className="h-1.5 w-10 rounded-full bg-line" aria-hidden="true" />
+            </div>
+            <button type="button" aria-label="Close" onClick={onClose}
+              className="absolute top-2 right-2 size-9 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-soft">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+            {children}
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }
 

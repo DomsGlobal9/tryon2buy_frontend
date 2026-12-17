@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { API_URL } from '../../config';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ChevronLeft, Upload, Lock, Camera, X, RefreshCw, ZoomIn } from 'lucide-react';
+import { ChevronLeft, Upload, Lock, Camera, X, RefreshCw, Eye, Palette } from 'lucide-react';
 import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
-import { ResultReveal, Lightbox } from '../../components/ui/motionKit';
+import { ResultReveal, Lightbox, BottomSheet as LookSheet } from '../../components/ui/motionKit';
 import VendorLimitModal from '../../components/VendorLimitModal';
 import { saveToHistory, getActiveImage, deactivateActiveImage, clearAllHistory, subscribeToImageEvents, EVENTS, saveTryonResult, getTryonResultsBySelfie, deleteTryonResult, updateTryonResult, pingSelfieActivity } from '../../utils/imageStore';
 import { swipeable } from '../../utils/swipe';
@@ -14,6 +14,7 @@ import { newClientRequestId, recoverGeneration, userFacingMessage, userFacingErr
 import ErrorScreen, { NETWORK_PROBLEM } from '../../components/ErrorScreen';
 import { shrinkPicked, uploadSelfie } from '../../utils/imageUpload';
 import { categoryLabel } from '../../utils/categories';
+import { thumb } from '../../utils/thumb';
 import { getVendorToken, clearVendorSession, isGuestMode, getGuestDeviceId, authProblem } from '../../utils/auth';
 import { BrandLoader } from '../../components/RouteLoading';
 import { useIsTouchDevice } from '../../utils/device';
@@ -91,6 +92,9 @@ export default function CustomerTryon() {
   // the user has navigated away.
   const isMountedRef = useRef(true);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [lookOpen, setLookOpen] = useState(false);
+  const lookBtnRef = useRef(null);
+  const closeLook = () => { setLookOpen(false); setTimeout(() => lookBtnRef.current?.focus({ preventScroll: true }), 0); };
   const [floatingAnimation, setFloatingAnimation] = useState(null);
 
   const [loading, setLoading] = useState(true);
@@ -619,6 +623,13 @@ export default function CustomerTryon() {
     }
   };
 
+  // The choices' small pictures are fetched as soon as there is a result, so the phone sheet
+  // opens full rather than filling in one picture at a time.
+  useEffect(() => {
+    if (tryonState !== 'generated') return;
+    [...BACKGROUND_OPTIONS, ...SHOWCASE_BLOUSES, ...SHOWCASE_NECKS].forEach(o => { if (o.image) { const im = new Image(); im.src = thumb(o.image, 320); } });
+  }, [tryonState]);
+
   if (loading) {
     return <BrandLoader full lines={['Bringing the outfit…', 'Pressing the pleats…', 'Pinning the drape…']} />;
   }
@@ -713,6 +724,46 @@ export default function CustomerTryon() {
     </div>
   );
 
+  // The Change the look choices: pinned on a laptop, in a sheet from the bottom on a phone.
+  const lookBody = (inSheet) => (
+    <>
+      <div className="flex items-center justify-between px-4 md:px-6 pt-3">
+        <h3 id={inSheet ? 'look-sheet-title' : undefined} className="text-[14px] font-semibold">Change the look</h3>
+        {!inSheet && (
+        <button type="button" onClick={() => { if (inSheet) closeLook(); startGeneration(); }} disabled={busy || !selectedImage}
+          className="flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink disabled:opacity-40">
+          <RefreshCw className="w-3.5 h-3.5" /> Try again
+        </button>
+        )}
+      </div>
+      <div className="flex gap-5 px-4 md:px-6 border-b border-line" role="tablist">
+        {editTabs.map(t => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} disabled={busy} onClick={() => setActiveTab(t.id)}
+            className={`py-2.5 text-[13.5px] font-medium border-b-2 -mb-px ${tab === t.id ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{t.label}</button>
+        ))}
+      </div>
+      <div className="flex gap-2.5 overflow-x-auto no-scrollbar px-4 md:px-6 py-3">
+        {stripItems.map(it => (
+          <button key={it.id} type="button" disabled={busy} onClick={it.pick} title={it.name} className="w-[84px] shrink-0 text-left disabled:opacity-50">
+            <img src={thumb(it.image, 320)} alt="" className={`w-[84px] h-[64px] object-cover rounded-md ring-2 ${it.on ? 'ring-ink' : 'ring-transparent'}`} />
+            <span className={`block mt-1 text-[11.5px] leading-tight truncate ${it.on ? 'text-ink' : 'text-muted'}`}>{it.name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="px-4 md:px-6 pb-4">
+        {actionError && <p role="alert" className="text-[13px] text-accent-dark mb-2">{actionError}</p>}
+        {tab === 'background' && !selectedBg ? (
+          <p className="h-11 grid place-items-center rounded-lg bg-paper text-[13px] text-muted">Tap a background above to see it on you</p>
+        ) : (
+          <button type="button" onClick={() => { if (inSheet) closeLook(); (tab === 'background' ? applyBackground : applyModification)(); }} disabled={busy}
+            className="h-11 w-full rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:opacity-60">
+            {busy ? 'Updating your picture\u2026' : tab === 'background' ? 'Apply this background' : (tab === 'sleeve' ? 'Apply these sleeves' : 'Apply this neckline')}
+          </button>
+        )}
+      </div>
+    </>
+  );
+
   return (
     <div className="h-[100dvh] flex flex-col bg-white md:bg-paper font-sans text-ink antialiased">
       <Lightbox open={zoomOpen} src={displayResultUrl || ''} alt="You in this look, full size" zoomable onClose={() => setZoomOpen(false)} />
@@ -776,7 +827,7 @@ export default function CustomerTryon() {
               {tryonState === 'generated' && displayResultUrl && !busy && (
                 <button type="button" onClick={() => setZoomOpen(true)} aria-label="View full size"
                   className="absolute top-2 right-2 size-10 rounded-full bg-white/90 grid place-items-center shadow-sm text-ink hover:bg-white">
-                  <ZoomIn className="w-5 h-5" />
+                  <Eye className="w-5 h-5" />
                 </button>
               )}
               {tryonState === 'generated' && carouselResults.length > 1 && (
@@ -806,41 +857,24 @@ export default function CustomerTryon() {
           </div>
 
           {tryonState === 'generated' ? (
-            // Pinned on a laptop; on a phone it follows the picture, so it never covers the result.
-            <div className="md:sticky md:bottom-0 shrink-0 bg-white border-t border-line pb-[env(safe-area-inset-bottom)]">
-              <div className="flex items-center justify-between px-4 md:px-6 pt-3">
-                <h3 className="text-[14px] font-semibold">Change the look</h3>
-                <button type="button" onClick={startGeneration} disabled={busy || !selectedImage}
-                  className="flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink disabled:opacity-40">
-                  <RefreshCw className="w-3.5 h-3.5" /> Try again
+            <>
+              {/* Laptop: pinned under the picture, as before. */}
+              <div className="hidden md:block md:sticky md:bottom-0 shrink-0 bg-white border-t border-line">
+                {lookBody(false)}
+              </div>
+              {/* Phone: one button under the picture; the choices come up from the bottom when asked for. */}
+              <div className="md:hidden sticky bottom-0 shrink-0 bg-white border-t border-line px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] flex gap-2.5">
+                <button ref={lookBtnRef} type="button" onClick={() => setLookOpen(true)} disabled={busy} aria-haspopup="dialog" aria-expanded={lookOpen}
+                  className="h-12 flex-1 rounded-lg bg-ink text-white text-[15px] font-medium flex items-center justify-center gap-2 disabled:opacity-60">
+                  <Palette className="w-[18px] h-[18px]" /> {busy ? 'Updating your picture\u2026' : 'Change the look'}
+                </button>
+                <button type="button" onClick={startGeneration} disabled={busy || !selectedImage} aria-label="Try again"
+                  className="h-12 w-12 shrink-0 rounded-lg border border-line grid place-items-center text-ink disabled:opacity-40">
+                  <RefreshCw className="w-[18px] h-[18px]" />
                 </button>
               </div>
-              <div className="flex gap-5 px-4 md:px-6 border-b border-line" role="tablist">
-                {editTabs.map(t => (
-                  <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} disabled={busy} onClick={() => setActiveTab(t.id)}
-                    className={`py-2.5 text-[13.5px] font-medium border-b-2 -mb-px ${tab === t.id ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{t.label}</button>
-                ))}
-              </div>
-              <div className="flex gap-2.5 overflow-x-auto no-scrollbar px-4 md:px-6 py-3">
-                {stripItems.map(it => (
-                  <button key={it.id} type="button" disabled={busy} onClick={it.pick} title={it.name} className="w-[84px] shrink-0 text-left disabled:opacity-50">
-                    <img src={it.image} alt="" loading="lazy" className={`w-[84px] h-[64px] object-cover rounded-md ring-2 ${it.on ? 'ring-ink' : 'ring-transparent'}`} />
-                    <span className={`block mt-1 text-[11.5px] leading-tight truncate ${it.on ? 'text-ink' : 'text-muted'}`}>{it.name}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="px-4 md:px-6 pb-4">
-                {actionError && <p role="alert" className="text-[13px] text-accent-dark mb-2">{actionError}</p>}
-                {tab === 'background' && !selectedBg ? (
-                  <p className="h-11 grid place-items-center rounded-lg bg-paper text-[13px] text-muted">Tap a background above to see it on you</p>
-                ) : (
-                  <button type="button" onClick={tab === 'background' ? applyBackground : applyModification} disabled={busy}
-                    className="h-11 w-full rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:opacity-60">
-                    {busy ? 'Updating your picture\u2026' : tab === 'background' ? 'Apply this background' : (tab === 'sleeve' ? 'Apply these sleeves' : 'Apply this neckline')}
-                  </button>
-                )}
-              </div>
-            </div>
+              <LookSheet open={lookOpen} onClose={closeLook}>{lookBody(true)}</LookSheet>
+            </>
           ) : (
             <div className="sticky bottom-0 shrink-0 bg-white border-t border-line px-4 md:px-6 py-3">
               {actionError && <p role="alert" className="text-[13px] text-accent-dark mb-2">{actionError}</p>}
