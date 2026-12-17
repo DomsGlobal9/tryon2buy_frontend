@@ -1,9 +1,9 @@
-import { RiseIn } from '../../components/ui/motionKit';
+import { RiseIn, Lightbox } from '../../components/ui/motionKit';
 import TypeFilter from '../../components/ui/TypeFilter';
 import React, { useState, useEffect, useMemo } from 'react';
 import { API_URL } from '../../config';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Copy, Check } from 'lucide-react';
+import { Copy, Check, Eye } from 'lucide-react';
 import ErrorScreen, { NETWORK_PROBLEM } from '../../components/ErrorScreen';
 import { BrandLoader } from '../../components/RouteLoading';
 import { thumb } from '../../utils/thumb';
@@ -17,6 +17,7 @@ export default function CustomerGallery() {
   const { vendorId } = useParams();
   const navigate = useNavigate();
 
+  const [previewGen, setPreviewGen] = useState(null);
   const [generations, setGenerations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -88,10 +89,16 @@ export default function CustomerGallery() {
               const tryOn = () => navigate(`/tryon/${gen.id}`, { state: { fromGallery: true } });
               return (
                 <RiseIn key={gen.id} index={i} className="flex flex-col">
-                  <button type="button" onClick={tryOn} aria-label={`Try on ${name}`} className="block rounded-lg overflow-hidden shimmer">
-                    <img src={thumb(gen.resultImageUrl || gen.garmentImageUrl, 480)} alt={name} loading="lazy"
-                      className="w-full aspect-[3/4] object-cover transition-transform duration-500 hover:scale-[1.03]" />
-                  </button>
+                  <div className="relative">
+                    <button type="button" onClick={tryOn} aria-label={`Try on ${name}`} className="block w-full rounded-lg overflow-hidden shimmer">
+                      <img src={thumb(gen.resultImageUrl || gen.garmentImageUrl, 480)} alt={name} loading="lazy"
+                        className="w-full aspect-[3/4] object-cover transition-transform duration-500 hover:scale-[1.03]" />
+                    </button>
+                    <button type="button" onClick={() => setPreviewGen(gen)} aria-label={`View ${name} full size`}
+                      className="absolute top-2 right-2 size-9 rounded-full bg-white/90 grid place-items-center shadow-sm text-ink hover:bg-white">
+                      <Eye className="w-[18px] h-[18px]" />
+                    </button>
+                  </div>
                   <div className="mt-2 min-w-0">
                     <p className="text-[14px] font-medium truncate">{name}</p>
                     {gen.title && <p className="text-[12.5px] text-muted">{categoryLabel(gen.category)}</p>}
@@ -111,6 +118,14 @@ export default function CustomerGallery() {
           </div>
         )}
       </main>
+
+      {/* A closer look before trying it on: tap or pinch to zoom. */}
+      <Lightbox zoomable open={!!previewGen} src={previewGen ? (previewGen.resultImageUrl || previewGen.garmentImageUrl) : ''}
+        alt={previewGen ? `${previewGen.title || categoryLabel(previewGen.category) || 'This look'}, full size` : 'Full size'} onClose={() => setPreviewGen(null)}
+        actions={previewGen && (<>
+          <button type="button" onClick={() => navigate(`/tryon/${previewGen.id}`, { state: { fromGallery: true } })} className="h-10 px-5 rounded-lg bg-white text-ink text-[13.5px] font-medium">Try it on</button>
+          <button type="button" onClick={() => copyLink(previewGen.id)} className="h-10 px-4 rounded-lg border border-white/40 text-white text-[13.5px] font-medium">{copiedId === previewGen.id ? 'Copied' : 'Copy link'}</button>
+        </>)} />
     </div>
   );
 }

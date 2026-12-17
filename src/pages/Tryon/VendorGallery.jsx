@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { RiseIn, Tabs, Lightbox } from '../../components/ui/motionKit';
+import { Eye } from 'lucide-react';
 import TypeFilter from '../../components/ui/TypeFilter';
 import { useState, useEffect, useMemo } from 'react';
 import { API_URL } from '../../config';
@@ -162,10 +163,16 @@ export default function VendorGallery() {
           <div className="grid gap-x-4 gap-y-6" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
             {list.map((gen, i) => (
               <RiseIn key={gen.id} index={i} className="min-w-0">
-                <button type="button" onClick={() => setPreviewGen(gen)} className="block w-full" aria-label="View full size">
-                  <motion.img layoutId={`look-${gen.id}`} src={thumb(gen.resultImageUrl || gen.garmentImageUrl, 480)} alt={categoryLabel(gen.category) || 'Look'} loading="lazy"
-                    className="w-full aspect-[3/4] object-cover rounded-lg shimmer hover:opacity-90 transition-opacity" />
-                </button>
+                <div className="relative">
+                  <button type="button" onClick={() => setPreviewGen(gen)} className="block w-full" aria-label="View full size">
+                    <motion.img layoutId={`look-${gen.id}`} src={thumb(gen.resultImageUrl || gen.garmentImageUrl, 480)} alt={categoryLabel(gen.category) || 'Look'} loading="lazy"
+                      className="w-full aspect-[3/4] object-cover rounded-lg shimmer hover:opacity-90 transition-opacity" />
+                  </button>
+                  <button type="button" onClick={() => setPreviewGen(gen)} aria-label={`View ${categoryLabel(gen.category) || 'this look'} full size`}
+                    className="absolute top-2 right-2 size-9 rounded-full bg-white/90 grid place-items-center shadow-sm text-ink hover:bg-white">
+                    <Eye className="w-[18px] h-[18px]" />
+                  </button>
+                </div>
                 <div className="mt-2 flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-[13.5px] font-medium truncate">{categoryLabel(gen.category) || 'Look'}</p>
@@ -186,7 +193,7 @@ export default function VendorGallery() {
       </main>
 
       {/* Full-size view; delete lives here, and only for this account's own looks. */}
-      <Lightbox open={!!previewGen} layoutId={previewGen ? `look-${previewGen.id}` : undefined}
+      <Lightbox zoomable open={!!previewGen} layoutId={previewGen ? `look-${previewGen.id}` : undefined}
         src={previewGen ? (previewGen.resultImageUrl || previewGen.garmentImageUrl) : ''} onClose={() => setPreviewGen(null)}
         actions={previewGen && (<>
           <button type="button" onClick={() => navigate(`/tryon/${previewGen.id}`, { state: { fromVendorGallery: true } })} className="h-10 px-4 rounded-lg bg-white text-ink text-[13.5px] font-medium">Try it on</button>

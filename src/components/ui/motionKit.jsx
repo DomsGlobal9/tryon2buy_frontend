@@ -57,7 +57,7 @@ export function Lightbox({ open, layoutId, src, alt = 'Full size', onClose, acti
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
           {zoomable ? (
-            <ZoomImage src={src} alt={alt} />
+            <ZoomImage src={src} alt={alt} layoutId={layoutId} />
           ) : (
           <motion.img layoutId={layoutId} src={src} alt={alt} onClick={(e) => e.stopPropagation()}
             transition={{ type: 'spring', stiffness: 260, damping: 32 }}
@@ -113,7 +113,7 @@ export function ResultReveal({ src, alt, className = '', dim = false }) {
  * and tap again to come back; pinch with two fingers (1x-4x); drag to look around while zoomed.
  * Pointer events only, so a mouse works the same way (a click zooms, a drag pans).
  */
-function ZoomImage({ src, alt }) {
+function ZoomImage({ src, alt, layoutId }) {
   const box = useRef(null);
   const [t, setT] = useState({ s: 1, x: 0, y: 0 });
   const [anim, setAnim] = useState(true);
@@ -165,7 +165,8 @@ function ZoomImage({ src, alt }) {
   };
 
   return (
-    <div ref={box} onClick={(e) => e.stopPropagation()}
+    <motion.div ref={box} onClick={(e) => e.stopPropagation()} layoutId={layoutId}
+      transition={{ type: 'spring', stiffness: 260, damping: 32 }}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       className="relative max-w-full max-h-[78vh] overflow-hidden rounded-lg touch-none select-none"
       style={{ cursor: t.s > 1 ? 'grab' : 'zoom-in' }}>
@@ -173,7 +174,7 @@ function ZoomImage({ src, alt }) {
         className="block max-w-full max-h-[78vh] object-contain"
         style={{ transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transition: anim ? 'transform 220ms cubic-bezier(.16,1,.3,1)' : 'none' }} />
       {t.s === 1 && <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-ink/70 px-3 py-1 text-[12px] text-white">Tap or pinch to zoom</span>}
-    </div>
+    </motion.div>
   );
 }
 
