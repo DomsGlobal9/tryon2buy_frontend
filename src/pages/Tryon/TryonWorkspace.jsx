@@ -323,6 +323,8 @@ export default function TryonWorkspace({ onExit }) {
     if (cat === "SAREE") {
       return [
         { id: 'saree', label: 'Saree', required: true },
+        { id: 'pallu', label: 'Pallu', required: false },
+        { id: 'border', label: 'Border', required: false },
         { id: 'blouse', label: 'Blouse', required: false }
       ];
     }
@@ -721,12 +723,12 @@ export default function TryonWorkspace({ onExit }) {
               <h3 className="text-[13px] font-semibold">Garment photos</h3>
               <button type="button" onClick={() => setShowSampleModal(true)} className="relative tap-target text-[12.5px] text-accent font-medium hover:underline underline-offset-2">Use sample photos</button>
             </div>
-            <div className={`grid gap-2.5 ${activeSlots.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+            <div className={`grid gap-2.5 ${activeSlots.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
               {activeSlots.map(renderSlot)}
             </div>
             <p className="text-[12px] text-muted mt-2.5 leading-relaxed">
               {category === 'SAREE'
-                ? 'A flat-lay or mannequin photo of the saree. Without a blouse photo, the blouse in the saree photo is used.'
+                ? 'A flat-lay or mannequin photo of the whole saree. Add close-ups of the pallu and the border for finer detail. Without a blouse photo, the blouse in the saree photo is used.'
                 : `Flat-lay or mannequin photos of the stitched ${categoryLabel(category).toLowerCase()}, one part in each box.`}
             </p>
             {uploadError && <p role="alert" className="text-[12.5px] text-accent-dark mt-2">{uploadError}</p>}

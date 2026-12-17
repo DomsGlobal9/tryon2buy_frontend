@@ -15,6 +15,8 @@ import HowItWorks from '../../components/ui/HowItWorks';
 const CATEGORY_SLOTS = {
   SAREE: [
     { id: 'saree', label: 'Saree', required: true },
+    { id: 'pallu', label: 'Pallu', required: false },
+    { id: 'border', label: 'Border', required: false },
     { id: 'blouse', label: 'Blouse', required: false }
   ],
   LEHANGA: [
@@ -176,8 +178,13 @@ const VendorUpload = () => {
     // Build garment image payload
     let garmentPayload = '';
     if (category === 'SAREE') {
-      if (garmentUploads.blouse) {
-        garmentPayload = JSON.stringify({ saree: garmentUploads.saree.url, blouse: garmentUploads.blouse.url });
+      // Saree alone stays a plain link; with any extra box (pallu, border, blouse) it is the
+      // same { box: link } object the other garments send.
+      const extras = ['pallu', 'border', 'blouse'].filter((id) => garmentUploads[id]);
+      if (extras.length) {
+        const obj = { saree: garmentUploads.saree.url };
+        extras.forEach((id) => { obj[id] = garmentUploads[id].url; });
+        garmentPayload = JSON.stringify(obj);
       } else {
         garmentPayload = garmentUploads.saree.url;
       }
@@ -366,9 +373,9 @@ const VendorUpload = () => {
           {category && (
             <section className="px-5 py-4 border-b border-line">
               <h3 className="text-[13px] font-semibold mb-2.5">Garment photos</h3>
-              <div className={`grid gap-2.5 ${activeSlots.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>{activeSlots.map(renderSlot)}</div>
+              <div className={`grid gap-2.5 ${activeSlots.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>{activeSlots.map(renderSlot)}</div>
               <p className="text-[12px] text-muted mt-2.5 leading-relaxed">
-                {category === 'SAREE' ? 'A flat-lay or mannequin photo of the saree. The blouse photo is optional.' : 'Flat-lay or mannequin photos of the stitched garment, one part in each box.'}
+                {category === 'SAREE' ? 'A flat-lay or mannequin photo of the whole saree. Close-ups of the pallu, the border and the blouse are optional.' : 'Flat-lay or mannequin photos of the stitched garment, one part in each box.'}
               </p>
             </section>
           )}
