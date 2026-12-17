@@ -52,17 +52,22 @@ export function Lightbox({ open, layoutId, src, alt = 'Full size', onClose, acti
           className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 p-4 sm:p-10"
           onClick={onClose}>
           <motion.div className="absolute inset-0 bg-ink/90" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
-          <button type="button" aria-label="Close" onClick={(e) => { e.stopPropagation(); onClose?.(); }}
-            className="absolute top-4 right-4 z-10 size-10 grid place-items-center rounded-full text-white/70 hover:text-white hover:bg-white/10">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-          </button>
-          {zoomable ? (
-            <ZoomImage src={src} alt={alt} layoutId={layoutId} />
-          ) : (
-          <motion.img layoutId={layoutId} src={src} alt={alt} onClick={(e) => e.stopPropagation()}
-            transition={{ type: 'spring', stiffness: 260, damping: 32 }}
-            className="relative max-w-full max-h-[78vh] object-contain rounded-lg" />
-          )}
+          {/* The cross sits on the picture's own corner, where the eye is looked for, not on the screen's. */}
+          <div className="relative max-w-full">
+            {zoomable ? (
+              <ZoomImage src={src} alt={alt} layoutId={layoutId} />
+            ) : (
+            <motion.img layoutId={layoutId} src={src} alt={alt} onClick={(e) => e.stopPropagation()}
+              transition={{ type: 'spring', stiffness: 260, damping: 32 }}
+              className="relative max-w-full max-h-[78vh] object-contain rounded-lg" />
+            )}
+            <motion.button type="button" aria-label="Close" onClick={(e) => { e.stopPropagation(); onClose?.(); }}
+              onPointerDown={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1, transition: { delay: 0.12 } }} exit={{ opacity: 0 }}
+              className="absolute top-2 right-2 z-10 size-10 grid place-items-center rounded-full bg-white/95 text-ink shadow-md hover:bg-white">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </motion.button>
+          </div>
           {actions && (
             <motion.div className="relative flex flex-wrap justify-center gap-2" onClick={(e) => e.stopPropagation()}
               initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.15 } }} exit={{ opacity: 0 }}>

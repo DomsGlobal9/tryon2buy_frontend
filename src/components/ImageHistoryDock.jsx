@@ -592,16 +592,26 @@ function useMovableBubble(reduceMotion) {
   const timer = useRef(null);
   const applyRef = useRef(apply); applyRef.current = apply;
   // One function for the bubble's whole life: an inline one would be re-attached on every render.
+  const watch = useRef(null);
   const attach = useRef((node) => {
     el.current = node;
     clearTimeout(timer.current);
-    if (node) timer.current = setTimeout(() => applyRef.current(), 450); // after the slide-in has settled
+    watch.current?.disconnect(); watch.current = null;
+    if (!node) return;
+    timer.current = setTimeout(() => applyRef.current(), 450); // after the slide-in has settled
+    // The pill widens when a second photo joins it. It is anchored on the right, so on the left
+    // side it would slide part-way off the screen: it settles against its side again instead.
+    if (typeof ResizeObserver === 'function') {
+      let last = 0;
+      watch.current = new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (last && w !== last) applyRef.current(); last = w; });
+      watch.current.observe(node);
+    }
   }).current;
   useEffect(() => {
     // A turned or resized screen keeps it on screen.
     const onResize = () => applyRef.current();
     window.addEventListener('resize', onResize);
-    return () => { clearTimeout(timer.current); window.removeEventListener('resize', onResize); };
+    return () => { clearTimeout(timer.current); watch.current?.disconnect(); window.removeEventListener('resize', onResize); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {

@@ -31,10 +31,22 @@ function findTarget() {
   if (btn) { const s = Math.min(36, btn.height - 12); return { x: btn.left + 6, y: btn.top + (btn.height - s) / 2, s }; }
   const col = visible(document.getElementById('history-dock-inline'));
   if (col) return { x: col.left + 20, y: col.top + 56, s: 48 };
-  // Where the dock button will appear: bottom-right, its photo circle at the pill's left end.
+  // Where the dock button will appear (it is made by this very photo, a moment later). Its home is
+  // bottom-right (bottom-24 right-4 on a phone, bottom-6 right-6 from md), moved to wherever the
+  // person dragged it (ImageHistoryDock keeps that in 'tryon_dock_bubble': a side and a y offset).
+  // The photo circle sits at the pill's left end.
   const wide = window.innerWidth >= 768;
-  const right = wide ? 24 : 16, bottom = wide ? 24 : 20, pill = 143;
-  return { x: window.innerWidth - right - pill + 6, y: window.innerHeight - bottom - 48 + 6, s: 36 };
+  const right = wide ? 24 : 16, bottom = wide ? 24 : 96, pill = 143, h = 48, EDGE = 16;
+  let x = window.innerWidth - right - pill;
+  let y = window.innerHeight - bottom - h;
+  try {
+    const spot = JSON.parse(localStorage.getItem('tryon_dock_bubble') || 'null');
+    if (spot) {
+      if (spot.side === 'left') x = EDGE;
+      if (typeof spot.y === 'number') y = Math.min(Math.max(y + spot.y, EDGE + 56), window.innerHeight - EDGE - h);
+    }
+  } catch { /* no saved spot */ }
+  return { x: x + 6, y: y + 6, s: 36 };
 }
 
 export default function FloatingImageAnimation({ imageUrl, sourceRect, onComplete }) {

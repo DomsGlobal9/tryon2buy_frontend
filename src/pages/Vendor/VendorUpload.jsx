@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { thumb } from '../../utils/thumb';
 import { Upload, Check, Camera, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../../config';
@@ -119,7 +120,8 @@ const VendorUpload = () => {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('vendor_token')}` }
       });
       if (uploaded.unauthorized) return sendToLogin();
-      setGarmentUploads(prev => ({ ...prev, [slotId]: { file, url: uploaded.url } }));
+      // Only the uploaded link is kept: the camera original (often 40 MB) is not needed after this.
+      setGarmentUploads(prev => ({ ...prev, [slotId]: { url: uploaded.url } }));
     } catch (error) {
       console.error('Upload failed', error);
       setError(error.isUserFacing ? userFacingMessage(error) : 'That image could not be uploaded. Please try again.');
@@ -305,7 +307,7 @@ const VendorUpload = () => {
             </div>
           ) : slotData ? (
             <>
-              <img src={slotData.url} alt={slot.label} className="w-full h-full object-cover" />
+              <img src={thumb(slotData.url, 320)} alt={slot.label} className="w-full h-full object-cover" />
               <button type="button" onClick={() => handleRemoveGarmentSlot(slot.id)} aria-label={`Remove ${slot.label}`}
                 className="absolute top-1.5 right-1.5 size-7 grid place-items-center rounded-full bg-white/95 text-ink shadow-sm"><X className="w-3.5 h-3.5" /></button>
             </>
