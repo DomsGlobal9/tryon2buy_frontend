@@ -62,7 +62,7 @@ export default function ShopperNumberGate({ clientId, garmentTitle, garmentImage
   const quiet = 'text-[13px] text-[#8a7f72] underline underline-offset-2 disabled:opacity-50';
 
   return (
-    <div className="min-h-screen bg-[#faf7f2] flex flex-col items-center px-6 pt-10 pb-12 font-sans text-[#1a1410]">
+    <div className="min-h-[100dvh] bg-[#faf7f2] flex flex-col items-center px-6 pt-10 pb-12 font-sans text-[#1a1410]">
       <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="h-9 object-contain mb-8 opacity-90" />
       <div className="w-full max-w-[360px] flex flex-col gap-5">
         {garmentImageUrl && (

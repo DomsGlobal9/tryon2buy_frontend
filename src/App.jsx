@@ -67,7 +67,7 @@ const VendorRoute = ({ children, allowGuest = false, b2bOnly = false }) => {
 export default function App() {
   return (
     <Router>
-      <div className="w-full min-h-screen bg-[#ede8df]">
+      <div className="w-full min-h-[100dvh] bg-[#ede8df]">
         <Suspense fallback={<RouteLoading />}>
         <Routes>
           {/* Public Landing */}

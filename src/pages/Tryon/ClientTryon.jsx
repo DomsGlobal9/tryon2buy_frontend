@@ -490,7 +490,7 @@ export default function ClientTryon() {
     // Branded rather than bare. This is the first thing after a camera closes, and an
     // unbranded grey screen at that moment reads as "the code did not work".
     return (
-      <div className="min-h-screen bg-[#faf7f2] flex flex-col items-center justify-center gap-5 px-6 font-sans">
+      <div className="min-h-[100dvh] bg-[#faf7f2] flex flex-col items-center justify-center gap-5 px-6 font-sans">
         <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="h-9 object-contain opacity-90" />
         <div className="w-8 h-8 rounded-full border-2 border-[rgba(26,20,16,0.15)] border-t-accent animate-spin" />
         <p className="text-[11px] uppercase tracking-[2px] text-muted">Finding your garment</p>
@@ -504,7 +504,7 @@ export default function ClientTryon() {
     // red text on an empty page -- no branding, no explanation, and nothing to do next. A
     // shopper standing in a shop deserves to know it is not their fault and where to go.
     return (
-      <div className="min-h-screen bg-[#faf7f2] flex flex-col items-center justify-center px-6 text-center font-sans">
+      <div className="min-h-[100dvh] bg-[#faf7f2] flex flex-col items-center justify-center px-6 text-center font-sans">
         <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="h-9 object-contain mb-8 opacity-90" />
         <h1 className="font-serif text-[26px] text-[#1a1410] mb-3">Nothing to try on</h1>
         <p className="text-[12px] leading-relaxed text-muted max-w-[320px] mb-8 font-sans">
@@ -562,7 +562,7 @@ export default function ClientTryon() {
   };
 
   return (
-    <div className="bg-[#faf7f2] min-h-screen flex flex-col font-sans text-[#1a1410] antialiased select-none">
+    <div className="bg-[#faf7f2] min-h-[100dvh] flex flex-col font-sans text-[#1a1410] antialiased select-none">
       {genError && (
         <div role="alert" className="fixed left-1/2 -translate-x-1/2 bottom-6 z-[60] w-[calc(100%-32px)] max-w-[420px] rounded-xl bg-[#1a1410] text-white px-4 py-3 flex items-start gap-3 shadow-lg">
           <span className="flex-1 text-[14px] leading-snug">{genError}</span>

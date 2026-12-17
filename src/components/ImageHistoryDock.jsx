@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Trash2, X, Shirt } from 'lucide-react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion, useMotionValue, animate } from 'framer-motion';
 import ConfirmDialog from './ConfirmDialog';
 import { useEscape } from '../utils/useEscape';
 import ThumbWithFallback from './ThumbWithFallback';
@@ -430,6 +430,7 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
 
   const count = inactiveHistory.length + garments.length;
   const stack = inactiveHistory.slice(0, 2);
+  const drag = useMovableBubble(reduceMotion);
 
   return (
     <>
@@ -444,10 +445,13 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
             transition={spring}
             className="fixed bottom-24 right-4 md:bottom-6 md:right-6 z-40"
           >
+            {/* Dragging lives on its own layer: the outer one plays the slide-in, which would
+                otherwise reset the saved spot. */}
+            <motion.div className="touch-none cursor-grab active:cursor-grabbing" {...drag.props}>
             <motion.button
               id="history-dock-button"
               type="button"
-              onClick={() => setIsModalOpen(true)}
+              onClick={() => { if (!drag.justDragged()) setIsModalOpen(true); }}
               key={`dock-btn-${landed}`}
               initial={landed && !reduceMotion ? { scale: 1.14 } : false}
               animate={{ scale: 1 }}
@@ -464,6 +468,7 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
               <span className="text-[13.5px] font-medium">{showTabs ? 'Photos' : 'Recent'}</span>
               <span className="min-w-5 h-5 px-1 rounded-full bg-white text-ink text-[11.5px] font-semibold grid place-items-center tabular-nums">{count}</span>
             </motion.button>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -545,3 +550,68 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
     </>
   );
 }
+
+/**
+ * The Recent / Photos bubble can be dragged out of the way (17 Dec 2026): on a phone it sat on
+ * top of the background choices. Dragged up or down anywhere, it settles against the nearer
+ * side, and the spot is kept for next time. A drag is never taken as a tap.
+ */
+const BUBBLE_KEY = 'tryon_dock_bubble';
+const EDGE = 16;
+function useMovableBubble(reduceMotion) {
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const el = useRef(null);
+  const moved = useRef(false);
+
+  // Where the bubble is allowed to go: inside the visible screen, EDGE px from every side.
+  const limits = () => {
+    const r = el.current?.getBoundingClientRect();
+    if (!r) return null;
+    const baseLeft = r.left - x.get(), baseTop = r.top - y.get();
+    return {
+      left: EDGE - baseLeft, right: window.innerWidth - EDGE - r.width - baseLeft,
+      top: EDGE + 56 - baseTop, bottom: window.innerHeight - EDGE - r.height - baseTop,
+    };
+  };
+  const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+  const place = (side, top, smooth) => {
+    const l = limits(); if (!l) return;
+    const tx = side === 'left' ? l.left : l.right;
+    const ty = clamp(top, l.top, l.bottom);
+    if (smooth && !reduceMotion) {
+      animate(x, tx, { type: 'spring', stiffness: 420, damping: 34 });
+      animate(y, ty, { type: 'spring', stiffness: 420, damping: 34 });
+    } else { x.set(tx); y.set(ty); }
+  };
+  const saved = () => { try { return JSON.parse(localStorage.getItem(BUBBLE_KEY)) || null; } catch { return null; } };
+
+  useEffect(() => {
+    // A saved spot is applied once the bubble has a size; a turned or resized screen keeps it on screen.
+    const apply = () => { const s = saved(); if (s) place(s.side, s.y, false); };
+    const t = setTimeout(apply, 450); // after the slide-in has settled
+    window.addEventListener('resize', apply);
+    return () => { clearTimeout(t); window.removeEventListener('resize', apply); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return {
+    justDragged: () => { const m = moved.current; moved.current = false; return m; },
+    props: {
+      ref: el,
+      style: { x, y },
+      drag: true,
+      dragMomentum: false,
+      dragElastic: 0.12,
+      onDragStart: () => { moved.current = true; },
+      onDragEnd: () => {
+        const r = el.current?.getBoundingClientRect(); if (!r) return;
+        const side = r.left + r.width / 2 < window.innerWidth / 2 ? 'left' : 'right';
+        place(side, y.get(), true);
+        try { localStorage.setItem(BUBBLE_KEY, JSON.stringify({ side, y: y.get() })); } catch { /* private window */ }
+        // The click that ends a drag arrives after this; it must not open the dock.
+        setTimeout(() => { moved.current = false; }, 250);
+      },
+    },
+  };
+}
+

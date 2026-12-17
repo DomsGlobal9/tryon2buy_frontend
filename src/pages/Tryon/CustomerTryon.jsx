@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { API_URL } from '../../config';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ChevronLeft, Upload, Lock, Camera, X, RefreshCw } from 'lucide-react';
+import { ChevronLeft, Upload, Lock, Camera, X, RefreshCw, ZoomIn } from 'lucide-react';
 import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
-import { ResultReveal } from '../../components/ui/motionKit';
+import { ResultReveal, Lightbox } from '../../components/ui/motionKit';
 import VendorLimitModal from '../../components/VendorLimitModal';
 import { saveToHistory, getActiveImage, deactivateActiveImage, clearAllHistory, subscribeToImageEvents, EVENTS, saveTryonResult, getTryonResultsBySelfie, deleteTryonResult, updateTryonResult, pingSelfieActivity } from '../../utils/imageStore';
 import { swipeable } from '../../utils/swipe';
@@ -90,6 +90,7 @@ export default function CustomerTryon() {
   // Recovery can outlive the page. Without this, polling would keep calling setState after
   // the user has navigated away.
   const isMountedRef = useRef(true);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const [floatingAnimation, setFloatingAnimation] = useState(null);
 
   const [loading, setLoading] = useState(true);
@@ -714,6 +715,7 @@ export default function CustomerTryon() {
 
   return (
     <div className="h-[100dvh] flex flex-col bg-white md:bg-paper font-sans text-ink antialiased">
+      <Lightbox open={zoomOpen} src={displayResultUrl || ''} alt="You in this look, full size" zoomable onClose={() => setZoomOpen(false)} />
       <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileChange} className="hidden" />
       <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
 
@@ -729,7 +731,7 @@ export default function CustomerTryon() {
         <HowItWorks page="shopper" />
       </header>
 
-      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto overscroll-y-contain md:overflow-hidden">
         {/* The look and the photo */}
         <aside className="md:w-[380px] shrink-0 bg-white md:border-r border-line md:overflow-y-auto">
           <div className="flex gap-4 p-4 md:p-5 border-b border-line">
@@ -771,6 +773,12 @@ export default function CustomerTryon() {
               {tryonState === 'initial' && (
                 <span className="absolute left-3 bottom-3 rounded bg-white/90 px-2 py-1 text-[12px]">The look you will try on</span>
               )}
+              {tryonState === 'generated' && displayResultUrl && !busy && (
+                <button type="button" onClick={() => setZoomOpen(true)} aria-label="View full size"
+                  className="absolute top-2 right-2 size-10 rounded-full bg-white/90 grid place-items-center shadow-sm text-ink hover:bg-white">
+                  <ZoomIn className="w-5 h-5" />
+                </button>
+              )}
               {tryonState === 'generated' && carouselResults.length > 1 && (
                 <>
                   {currentSlideIndex > 0 && (
@@ -798,7 +806,8 @@ export default function CustomerTryon() {
           </div>
 
           {tryonState === 'generated' ? (
-            <div className="sticky bottom-0 shrink-0 bg-white border-t border-line pb-[env(safe-area-inset-bottom)]">
+            // Pinned on a laptop; on a phone it follows the picture, so it never covers the result.
+            <div className="md:sticky md:bottom-0 shrink-0 bg-white border-t border-line pb-[env(safe-area-inset-bottom)]">
               <div className="flex items-center justify-between px-4 md:px-6 pt-3">
                 <h3 className="text-[14px] font-semibold">Change the look</h3>
                 <button type="button" onClick={startGeneration} disabled={busy || !selectedImage}

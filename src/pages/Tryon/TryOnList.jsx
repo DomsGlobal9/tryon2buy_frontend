@@ -305,7 +305,7 @@ function TryOnList() {
   if (view === 'staff') {
     const hearted = items.filter(i => i.liked);
     return (
-      <div className="min-h-screen bg-[#1a1410] text-white font-sans">
+      <div className="min-h-[100dvh] bg-[#1a1410] text-white font-sans">
         <header className="h-14 max-w-[560px] mx-auto px-3 flex items-center">
           <button type="button" onClick={() => setView('results')} aria-label="Back to my try-ons" className="w-10 h-10 grid place-items-center rounded-full hover:bg-white/10"><ArrowLeft className="w-5 h-5" /></button>
         </header>
@@ -382,7 +382,7 @@ function TryOnList() {
       onPointerLeave: () => setComparing(false), onPointerCancel: () => setComparing(false)
     };
     return (
-      <div className="min-h-screen bg-[#faf7f2] text-[#1a1410] font-sans pb-32 overflow-x-hidden">
+      <div className="min-h-[100dvh] bg-[#faf7f2] text-[#1a1410] font-sans pb-32 overflow-x-hidden">
         {header(() => setView('list'))}
         <main className="max-w-[560px] mx-auto px-4 pt-4">
           <div className="relative" style={{ aspectRatio: '3 / 4' }} tabIndex={0} aria-label={`Try-on ${n + 1} of ${done.length}. Swipe, or use the arrow keys.`}
@@ -457,7 +457,7 @@ function TryOnList() {
   const total = items.filter(ready).length;
   const pct = total ? Math.round((done.length / total) * 100) : 0;
   return (
-    <div className="min-h-screen bg-[#faf7f2] text-[#1a1410] font-sans pb-36">
+    <div className="min-h-[100dvh] bg-[#faf7f2] text-[#1a1410] font-sans pb-36">
       {header(null)}
       {toast}
       <ConfirmDialog

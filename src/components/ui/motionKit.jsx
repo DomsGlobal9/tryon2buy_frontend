@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 /** Calm house easing: quick out, long settle. */
@@ -38,7 +38,7 @@ export function Tabs({ items, value, onChange, id = 'tabs' }) {
  * Full-screen viewer that grows out of the thumbnail it was opened from (shared layoutId),
  * closes on Escape or a click on the backdrop, and shrinks back on close.
  */
-export function Lightbox({ open, layoutId, src, alt = 'Full size', onClose, actions }) {
+export function Lightbox({ open, layoutId, src, alt = 'Full size', onClose, actions, zoomable = false }) {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
@@ -56,9 +56,13 @@ export function Lightbox({ open, layoutId, src, alt = 'Full size', onClose, acti
             className="absolute top-4 right-4 z-10 size-10 grid place-items-center rounded-full text-white/70 hover:text-white hover:bg-white/10">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
+          {zoomable ? (
+            <ZoomImage src={src} alt={alt} />
+          ) : (
           <motion.img layoutId={layoutId} src={src} alt={alt} onClick={(e) => e.stopPropagation()}
             transition={{ type: 'spring', stiffness: 260, damping: 32 }}
             className="relative max-w-full max-h-[78vh] object-contain rounded-lg" />
+          )}
           {actions && (
             <motion.div className="relative flex flex-wrap justify-center gap-2" onClick={(e) => e.stopPropagation()}
               initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.15 } }} exit={{ opacity: 0 }}>
@@ -103,3 +107,73 @@ export function ResultReveal({ src, alt, className = '', dim = false }) {
     </div>
   );
 }
+
+/**
+ * A picture to look at closely (17 Dec 2026, shopper try-on): tap to zoom to 2.5x at that spot
+ * and tap again to come back; pinch with two fingers (1x-4x); drag to look around while zoomed.
+ * Pointer events only, so a mouse works the same way (a click zooms, a drag pans).
+ */
+function ZoomImage({ src, alt }) {
+  const box = useRef(null);
+  const [t, setT] = useState({ s: 1, x: 0, y: 0 });
+  const [anim, setAnim] = useState(true);
+  const pts = useRef(new Map());
+  const g = useRef(null); // the gesture in progress
+  useEffect(() => { setT({ s: 1, x: 0, y: 0 }); }, [src]);
+
+  // Keeps the zoomed picture covering its box: no empty edge can be dragged into view.
+  const fit = (n) => {
+    const r = box.current?.getBoundingClientRect(); if (!r) return n;
+    const s = Math.min(Math.max(n.s, 1), 4);
+    const mx = (r.width * (s - 1)) / 2, my = (r.height * (s - 1)) / 2;
+    return { s, x: Math.min(Math.max(n.x, -mx), mx), y: Math.min(Math.max(n.y, -my), my) };
+  };
+  const local = (e) => { const r = box.current.getBoundingClientRect(); return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 }; };
+
+  const down = (e) => {
+    e.stopPropagation(); box.current.setPointerCapture?.(e.pointerId);
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const p = [...pts.current.values()];
+    setAnim(false);
+    if (p.length === 2) g.current = { kind: 'pinch', d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), start: t };
+    else g.current = { kind: 'pan', x: e.clientX, y: e.clientY, start: t, moved: false, at: local(e) };
+  };
+  const move = (e) => {
+    if (!pts.current.has(e.pointerId) || !g.current) return;
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const p = [...pts.current.values()];
+    if (g.current.kind === 'pinch' && p.length === 2) {
+      const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      const s0 = g.current.start;
+      setT(fit({ ...s0, s: s0.s * (d / g.current.d) }));
+    } else if (g.current.kind === 'pan') {
+      const dx = e.clientX - g.current.x, dy = e.clientY - g.current.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) g.current.moved = true;
+      if (g.current.start.s > 1) setT(fit({ ...g.current.start, x: g.current.start.x + dx, y: g.current.start.y + dy }));
+    }
+  };
+  const up = (e) => {
+    e.stopPropagation();
+    const was = g.current; pts.current.delete(e.pointerId);
+    if (pts.current.size === 0) g.current = null;
+    else if (pts.current.size === 1 && was?.kind === 'pinch') { const [q] = pts.current.values(); g.current = { kind: 'pan', x: q.x, y: q.y, start: t, moved: true }; }
+    setAnim(true);
+    // A tap: zoom in at that spot, or back out.
+    if (was?.kind === 'pan' && !was.moved) {
+      setT(t.s > 1 ? { s: 1, x: 0, y: 0 } : fit({ s: 2.5, x: -was.at.x * 1.5, y: -was.at.y * 1.5 }));
+    }
+  };
+
+  return (
+    <div ref={box} onClick={(e) => e.stopPropagation()}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      className="relative max-w-full max-h-[78vh] overflow-hidden rounded-lg touch-none select-none"
+      style={{ cursor: t.s > 1 ? 'grab' : 'zoom-in' }}>
+      <img src={src} alt={alt} draggable={false} data-zoom={t.s.toFixed(2)}
+        className="block max-w-full max-h-[78vh] object-contain"
+        style={{ transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transition: anim ? 'transform 220ms cubic-bezier(.16,1,.3,1)' : 'none' }} />
+      {t.s === 1 && <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-ink/70 px-3 py-1 text-[12px] text-white">Tap or pinch to zoom</span>}
+    </div>
+  );
+}
+

@@ -133,7 +133,7 @@ export default function VendorAuth() {
   };
 
   return (
-    <div className="min-h-screen flex font-sans text-[#1a1410] bg-white">
+    <div className="min-h-[100dvh] flex font-sans text-[#1a1410] bg-white">
       
       {/* Page Transition Overlay */}
       <AnimatePresence>

@@ -847,7 +847,7 @@ export default function VendorTryon() {
    */
   if (error || !sourceGeneration) {
     return (
-      <div className="min-h-screen bg-[#ede8df] flex flex-col items-center justify-center px-6 text-center">
+      <div className="min-h-[100dvh] bg-[#ede8df] flex flex-col items-center justify-center px-6 text-center">
         <Shirt className="w-10 h-10 text-[#c4b8a8] mb-4" />
         <p className="font-sans text-[13px] tracking-wide text-[#5c5349] max-w-sm leading-relaxed">
           This outfit is no longer here. It may have been removed from the shop, or the link
@@ -957,7 +957,7 @@ export default function VendorTryon() {
     <div className="h-[100dvh] flex flex-col bg-white lg:bg-paper font-sans text-ink antialiased">
       <AppBar homeTo={homePath()} back={homePath()} links={B2B_LINKS} right={<HowItWorks page="fitting" />} />
 
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto overscroll-y-contain lg:overflow-hidden">
         <aside className="lg:w-[360px] shrink-0 bg-white lg:border-r border-line lg:overflow-y-auto">
           <section className="px-5 py-4 border-b border-line flex items-center gap-3">
             <img src={drapedDressUrl} alt="" className="w-11 h-[60px] object-cover object-top rounded bg-soft shrink-0" />

@@ -23,7 +23,7 @@ export function GridSkeleton({ count = 8, cols = 'grid-cols-2 md:grid-cols-3 lg:
 
 export function PageSkeleton() {
   return (
-    <div role="status" aria-label="Loading" className="min-h-screen bg-paper">
+    <div role="status" aria-label="Loading" className="min-h-[100dvh] bg-paper">
       <div className="h-14 border-b border-line flex items-center px-4 gap-4">
         <Block className="h-6 w-28" />
         <Block className="h-4 w-16" />

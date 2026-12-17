@@ -337,7 +337,7 @@ const VendorUpload = () => {
           <BarButton icon={LogOut} onClick={handleLogout}>Sign out</BarButton>
         </>} />
 
-      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto overscroll-y-contain md:overflow-hidden">
         <aside className="md:w-[400px] shrink-0 bg-white md:border-r border-line md:overflow-y-auto">
           <section className="px-5 py-4 border-b border-line space-y-3">
             <h3 className="text-[13px] font-semibold">Product details</h3>

@@ -703,7 +703,7 @@ export default function TryonWorkspace({ onExit }) {
         </>}
       />
 
-      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto overscroll-y-contain md:overflow-hidden">
         {/* Settings */}
         <aside className="md:w-[380px] shrink-0 bg-white md:border-r border-line md:flex md:flex-col md:min-h-0">
           <div className="md:flex-1 md:min-h-0 md:overflow-y-auto">
