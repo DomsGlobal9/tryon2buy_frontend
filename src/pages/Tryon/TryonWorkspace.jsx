@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 const SilkCanvas = lazy(() => import('../../components/ui/SilkCanvas'));
+import { thumb } from '../../utils/thumb';
 import { API_URL } from '../../config';
 import { Upload, Check, RefreshCw, X, Camera } from 'lucide-react';
 import { newClientRequestId, recoverGeneration, userFacingMessage, userFacingError } from '../../utils/generationRecovery';
-import { toUploadableJpeg, uploadSelfie, shrinkPicked } from '../../utils/imageUpload';
+import { toUploadableJpeg, uploadSelfie, shrinkPicked, smallPreview } from '../../utils/imageUpload';
 
 // Stop holding a socket the network has given up on; the result is then collected by polling.
 const GENERATION_REQUEST_TIMEOUT_MS = 120000;
@@ -370,7 +371,7 @@ export default function TryonWorkspace({ onExit }) {
       return;
     }
     setUploadError('');
-    const url = URL.createObjectURL(prepared);
+    const url = URL.createObjectURL(await smallPreview(prepared)); // the box shows a small copy; `prepared` is what is sent
     setGarmentUploads(prev => {
       // Revoke the old object URL if one exists to prevent memory leaks
       if (prev[slotId]?.url?.startsWith('blob:')) {
@@ -765,7 +766,7 @@ export default function TryonWorkspace({ onExit }) {
                 return (
                   <button key={model.name} type="button" onClick={() => { setSelectedModel(model.name); setResultImageUrl(null); setTryonState('initial'); }}
                     className="text-left" aria-pressed={on}>
-                    <img src={model.img} alt={model.name} onError={(e) => { e.target.style.visibility = 'hidden'; }}
+                    <img src={thumb(model.img, 320)} alt={model.name} onError={(e) => { e.target.style.visibility = 'hidden'; }}
                       className={`w-full aspect-[3/4] object-cover rounded-md ring-2 transition-all ${on ? 'ring-ink' : 'ring-transparent opacity-80 hover:opacity-100'}`} />
                     <span className={`block mt-1 text-[11.5px] leading-tight truncate ${on ? 'text-ink' : 'text-muted'}`}>{model.name}</span>
                   </button>

@@ -938,7 +938,7 @@ export default function VendorTryon() {
       >
         {selectedImage ? (
           <div className="flex items-center gap-3">
-            <img ref={activeImageRef} src={selectedImage} alt="Customer photo" className="w-16 h-[86px] object-cover rounded-md bg-soft pointer-events-none" />
+            <img ref={activeImageRef} src={thumb(selectedImage, 320)} alt="Customer photo" className="w-16 h-[86px] object-cover rounded-md bg-soft pointer-events-none" />
             <div className="flex-1 min-w-0">
               <p className="text-[13px] font-medium">Photo ready</p>
               <p className="text-[12px] text-muted">Kept for 20 minutes, on every device of this shop.</p>
@@ -1015,7 +1015,7 @@ export default function VendorTryon() {
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto overscroll-y-contain lg:overflow-hidden">
         <aside className="lg:w-[360px] shrink-0 bg-white lg:border-r border-line lg:overflow-y-auto">
           <section className="px-5 py-4 border-b border-line flex items-center gap-3">
-            <img src={drapedDressUrl} alt="" className="w-11 h-[60px] object-cover object-top rounded bg-soft shrink-0" />
+            <img src={thumb(drapedDressUrl, 320)} alt="" className="w-11 h-[60px] object-cover object-top rounded bg-soft shrink-0" />
             <div className="min-w-0">
               <p className="text-[12px] text-muted">Fitting</p>
               <p className="font-serif text-[19px] leading-tight truncate">{sourceGeneration.title || categoryLabel(sourceGeneration.category) || 'This look'}</p>

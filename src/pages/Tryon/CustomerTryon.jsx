@@ -706,7 +706,7 @@ export default function CustomerTryon() {
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center gap-2.5 px-4 py-7 text-center">
-          <img src="https://res.cloudinary.com/doiezptnn/image/upload/v1782733465/79061311-f8ef-4542-88ea-4783015af68d_z2bhdi.png" alt="Example of a good photo" className="w-12 h-16 object-cover object-top rounded" />
+          <img src="https://res.cloudinary.com/doiezptnn/image/upload/w_160,c_limit,f_auto,q_auto/v1782733465/79061311-f8ef-4542-88ea-4783015af68d_z2bhdi.png" alt="Example of a good photo" className="w-12 h-16 object-cover object-top rounded" />
           <p className="text-[13px] text-ink">A full-length photo, standing straight</p>
           <div className="flex items-center gap-2">
             <button type="button" onClick={triggerFileBrowser} className="h-9 px-4 rounded-full border border-ink text-[13px] font-medium text-ink hover:bg-white flex items-center gap-1.5">
@@ -786,7 +786,7 @@ export default function CustomerTryon() {
         {/* The look and the photo */}
         <aside className="md:w-[380px] shrink-0 bg-white md:border-r border-line md:overflow-y-auto">
           <div className="flex gap-4 p-4 md:p-5 border-b border-line">
-            <img src={drapedDressUrl} alt={lookTitle} className="w-20 md:w-24 aspect-[3/4] object-cover object-top rounded-lg bg-soft shrink-0" />
+            <img src={thumb(drapedDressUrl, 320)} alt={lookTitle} className="w-20 md:w-24 aspect-[3/4] object-cover object-top rounded-lg bg-soft shrink-0" />
             <div className="min-w-0 self-center">
               <p className="text-[12px] text-muted">You are trying on</p>
               <p className="font-serif text-[22px] leading-tight line-clamp-2">{lookTitle}</p>

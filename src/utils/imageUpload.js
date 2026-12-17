@@ -63,7 +63,7 @@ function canvasToBlob(canvas) {
  * @returns {Promise<File>}
  * @throws  an error marked isUserFacing when the photo genuinely cannot be read.
  */
-export async function toUploadableJpeg(source) {
+export async function toUploadableJpeg(source, maxDimension = MAX_DIMENSION) {
   // A blob that lost its bytes on the way out of IndexedDB. Catching it here means the
   // person is told to re-pick the photo instead of being told their image is invalid after
   // a pointless round trip to the server.
@@ -98,8 +98,8 @@ export async function toUploadableJpeg(source) {
     let { width, height } = img;
     if (!width || !height) throw pickPhotoAgainError(RETAKE);
 
-    if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
-      const scale = MAX_DIMENSION / Math.max(width, height);
+    if (width > maxDimension || height > maxDimension) {
+      const scale = maxDimension / Math.max(width, height);
       width = Math.round(width * scale);
       height = Math.round(height * scale);
     }
@@ -144,6 +144,14 @@ export async function toUploadableJpeg(source) {
  */
 export async function shrinkPicked(file) {
   try { return await toUploadableJpeg(file); } catch { return file; }
+}
+
+/**
+ * A small copy just for showing in a box (480px long edge, a few tens of KB). The upload keeps
+ * its own full copy; a 1200x1600 photo in a 180px box used ~2 MP of memory for nothing.
+ */
+export async function smallPreview(file) {
+  try { return await toUploadableJpeg(file, 480); } catch { return file; }
 }
 
 /**
