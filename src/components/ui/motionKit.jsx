@@ -182,7 +182,7 @@ function ZoomImage({ src, alt }) {
  * look"). Closes on a tap outside, a swipe down, the cross or Escape; focus moves into it when it
  * opens. Reduced motion: it fades instead of sliding.
  */
-export function BottomSheet({ open, onClose, children, label = 'Change the look' }) {
+export function BottomSheet({ open, onClose, children, label = 'Change the look', hideFrom = 'md:hidden' }) {
   const reduce = useReducedMotion();
   const panel = useRef(null);
   useEffect(() => {
@@ -195,7 +195,7 @@ export function BottomSheet({ open, onClose, children, label = 'Change the look'
   return (
     <AnimatePresence>
       {open && (
-        <div key="sheet" className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-labelledby="look-sheet-title" aria-label={label}>
+        <div key="sheet" className={`fixed inset-0 z-50 ${hideFrom}`} role="dialog" aria-modal="true" aria-labelledby="look-sheet-title" aria-label={label}>
           <motion.div className="absolute inset-0 bg-ink/40" onClick={onClose}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0.12 : 0.22 }} />
           <motion.div ref={panel} tabIndex={-1} data-look-sheet

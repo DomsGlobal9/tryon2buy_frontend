@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { API_URL } from '../../config';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Upload, Camera, X, Shirt } from 'lucide-react';
+import { Upload, Camera, X, Shirt, Eye, Palette, RefreshCw } from 'lucide-react';
 import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
-import { ResultReveal } from '../../components/ui/motionKit';
+import { ResultReveal, Lightbox, BottomSheet as LookSheet } from '../../components/ui/motionKit';
+import { thumb } from '../../utils/thumb';
 import VendorLimitModal from '../../components/VendorLimitModal';
 import VendorUpgradeModal from '../../components/VendorUpgradeModal';
 import ImageHistoryDock from '../../components/ImageHistoryDock';
@@ -152,6 +153,10 @@ export default function VendorTryon() {
   const isTouch = useIsTouchDevice();
   const [isModifying, setIsModifying] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [lookOpen, setLookOpen] = useState(false);
+  const lookBtnRef = useRef(null);
+  const closeLook = () => { setLookOpen(false); setTimeout(() => lookBtnRef.current?.focus({ preventScroll: true }), 0); };
 
   const [authToken, setAuthToken] = useState(() => getVendorToken());
   const [showVendorLimitModal, setShowVendorLimitModal] = useState(false);
@@ -825,6 +830,13 @@ export default function VendorTryon() {
     else navigate(homePath());
   };
 
+  // The choices' small pictures are fetched as soon as there is a result, so the phone sheet
+  // opens full. Kept above the early returns below: hooks must run on every render.
+  useEffect(() => {
+    if (tryonState !== 'generated') return;
+    [...BACKGROUND_OPTIONS, ...SHOWCASE_BLOUSES, ...SHOWCASE_NECKS].forEach(o => { if (o.image) { const im = new Image(); im.src = thumb(o.image, 320); } });
+  }, [tryonState]);
+
   if (loading || loadedFor !== id) {
     return <BrandLoader full lines={['Bringing the outfit…', 'Pressing the pleats…', 'Pinning the drape…']} />;
   }
@@ -953,6 +965,49 @@ export default function VendorTryon() {
     </section>
   );
 
+  // The Change the look choices: under the picture on a laptop, in a sheet from the bottom on a
+  // phone or tablet (where the sheet also carries the Apply button).
+  const lookChoices = (inSheet) => (
+    <>
+      <div className="flex gap-5 px-4 md:px-6 border-b border-line">
+        {editTabs.map((t) => (
+          <button key={t} type="button" onClick={() => setActiveTab(t)} disabled={busyNow}
+            className={`py-2.5 text-[13.5px] font-medium border-b-2 -mb-px ${editTab === t ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{tabLabel[t]}</button>
+        ))}
+      </div>
+      <div className="flex gap-2.5 px-4 md:px-6 py-3 overflow-x-auto no-scrollbar">
+        {editTab === 'background'
+          ? BACKGROUND_OPTIONS.map((bg) => (
+            <button key={bg.id} type="button" onClick={() => setSelectedBg(bg.id)} disabled={busyNow} title={bg.name} className="shrink-0 w-[84px] text-left">
+              <img src={thumb(bg.image, 320)} alt="" className={`w-[84px] h-[104px] object-cover rounded-md ring-2 ${selectedBg === bg.id ? 'ring-ink' : 'ring-transparent'}`} />
+              <span className="block mt-1 text-[11.5px] text-muted truncate">{bg.name}</span>
+            </button>
+          ))
+          : optionsFor.map((o) => (
+            <button key={o.id} type="button" onClick={() => chooseFor(o.id)} disabled={busyNow} className="shrink-0 w-[84px] text-left">
+              <img src={thumb(o.image, 320)} alt="" className={`w-[84px] h-[84px] object-cover rounded-md ring-2 ${chosenFor === o.id ? 'ring-ink' : 'ring-transparent'}`} />
+              <span className="block mt-1 text-[11.5px] text-muted truncate">{o.name}</span>
+            </button>
+          ))}
+      </div>
+      {inSheet && (
+        <div className="px-4 pb-4">
+          {editTab === 'background' ? (
+            selectedBg ? (
+              <button type="button" onClick={() => { closeLook(); applyBackground(); }} disabled={busyNow}
+                className="h-11 w-full rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:opacity-60">Apply background</button>
+            ) : (
+              <p className="h-11 grid place-items-center rounded-lg bg-paper text-[13px] text-muted">Tap a background above to try it</p>
+            )
+          ) : (
+            <button type="button" onClick={() => { closeLook(); applyModification(); }} disabled={busyNow}
+              className="h-11 w-full rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:opacity-60">{`Apply ${tabLabel[editTab].toLowerCase()}`}</button>
+          )}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div className="h-[100dvh] flex flex-col bg-white lg:bg-paper font-sans text-ink antialiased">
       <AppBar homeTo={homePath()} back={homePath()} links={B2B_LINKS} right={<HowItWorks page="fitting" />} />
@@ -988,6 +1043,12 @@ export default function VendorTryon() {
                   <span className="text-[13px] font-medium">{tryonState === 'generating' ? 'Fitting the outfit, about 30 seconds' : 'Applying the change'}</span>
                 </div>
               )}
+              {tryonState === 'generated' && displayResultUrl && !busyNow && (
+                <button type="button" onClick={() => setZoomOpen(true)} aria-label="View full size"
+                  className="absolute top-2 right-2 size-10 rounded-full bg-white/90 grid place-items-center shadow-sm text-ink hover:bg-white">
+                  <Eye className="w-5 h-5" />
+                </button>
+              )}
               {!busyNow && (
                 <span className="absolute left-3 bottom-3 rounded bg-white/90 px-2 py-1 text-[12px]">
                   {tryonState === 'generated' ? (carouselResults.length > 1 ? `Try-on ${currentSlideIndex + 1} of ${carouselResults.length}` : 'Try-on') : 'The outfit'}
@@ -1010,28 +1071,8 @@ export default function VendorTryon() {
           </div>
 
           {tryonState === 'generated' && (
-            <div className="shrink-0 bg-white border-t border-line">
-              <div className="flex gap-5 px-4 md:px-6 border-b border-line">
-                {editTabs.map((t) => (
-                  <button key={t} type="button" onClick={() => setActiveTab(t)} disabled={busyNow}
-                    className={`py-2.5 text-[13.5px] font-medium border-b-2 -mb-px ${editTab === t ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{tabLabel[t]}</button>
-                ))}
-              </div>
-              <div className="flex gap-2.5 px-4 md:px-6 py-3 overflow-x-auto no-scrollbar">
-                {editTab === 'background'
-                  ? BACKGROUND_OPTIONS.map((bg) => (
-                    <button key={bg.id} type="button" onClick={() => setSelectedBg(bg.id)} disabled={busyNow} title={bg.name} className="shrink-0 w-[84px] text-left">
-                      <img src={bg.image} alt="" loading="lazy" className={`w-[84px] h-[104px] object-cover rounded-md ring-2 ${selectedBg === bg.id ? 'ring-ink' : 'ring-transparent'}`} />
-                      <span className="block mt-1 text-[11.5px] text-muted truncate">{bg.name}</span>
-                    </button>
-                  ))
-                  : optionsFor.map((o) => (
-                    <button key={o.id} type="button" onClick={() => chooseFor(o.id)} disabled={busyNow} className="shrink-0 w-[84px] text-left">
-                      <img src={o.image} alt="" className={`w-[84px] h-[84px] object-cover rounded-md ring-2 ${chosenFor === o.id ? 'ring-ink' : 'ring-transparent'}`} />
-                      <span className="block mt-1 text-[11.5px] text-muted truncate">{o.name}</span>
-                    </button>
-                  ))}
-              </div>
+            <div className="hidden lg:block shrink-0 bg-white border-t border-line">
+              {lookChoices(false)}
             </div>
           )}
 
@@ -1042,6 +1083,18 @@ export default function VendorTryon() {
             <div className="flex flex-wrap items-center gap-2.5">
               {tryonState === 'generated' ? (
                 <>
+                  {/* Phones and tablets: one button; the choices come up from the bottom. */}
+                  <div className="lg:hidden flex w-full gap-2.5">
+                    <button ref={lookBtnRef} type="button" onClick={() => setLookOpen(true)} disabled={busyNow} aria-haspopup="dialog" aria-expanded={lookOpen}
+                      className="h-12 flex-1 rounded-lg bg-ink text-white text-[15px] font-medium flex items-center justify-center gap-2 disabled:opacity-60">
+                      <Palette className="w-[18px] h-[18px]" /> {isChangingBackground || isModifying ? 'Applying the change\u2026' : 'Change the look'}
+                    </button>
+                    <button type="button" onClick={startGeneration} disabled={busyNow || !selectedImage} aria-label="Try on again"
+                      className="h-12 w-12 shrink-0 rounded-lg border border-line grid place-items-center text-ink disabled:opacity-40">
+                      <RefreshCw className="w-[18px] h-[18px]" />
+                    </button>
+                  </div>
+                  <div className="hidden lg:contents">
                   {editTab === 'background' ? (
                     <button type="button" onClick={applyBackground} disabled={!selectedBg || busyNow} className="h-11 px-5 rounded-lg bg-accent text-white text-[14px] font-medium hover:bg-accent-dark disabled:bg-[#d9cfc2]">
                       {isChangingBackground ? 'Applying' : 'Apply background'}
@@ -1052,6 +1105,7 @@ export default function VendorTryon() {
                     </button>
                   )}
                   <button type="button" onClick={startGeneration} disabled={busyNow || !selectedImage} className="h-11 px-5 rounded-lg border border-ink text-[14px] font-medium hover:bg-paper disabled:opacity-50">Try on again</button>
+                  </div>
                 </>
               ) : (
                 <button type="button" onClick={startGeneration} disabled={!selectedImage || tryonState === 'generating'}
@@ -1059,7 +1113,7 @@ export default function VendorTryon() {
                   {tryonState === 'generating' ? 'Fitting' : 'Try it on'}
                 </button>
               )}
-              <span className="text-[12.5px] text-muted sm:ml-auto">
+              <span className={`text-[12.5px] text-muted sm:ml-auto ${tryonState === 'generated' ? 'hidden lg:inline' : ''}`}>
                 {tryonState === 'generating' ? 'You can keep this page open while it works.' : !selectedImage ? 'Add the customer photo to start.' : 'Pictures are 2K.'}
               </span>
             </div>
@@ -1067,6 +1121,11 @@ export default function VendorTryon() {
         </main>
       </div>
 
+      <LookSheet open={lookOpen} onClose={closeLook} hideFrom="lg:hidden">
+        <h3 id="look-sheet-title" className="px-4 pt-1 pb-1 text-[14px] font-semibold">Change the look</h3>
+        {lookChoices(true)}
+      </LookSheet>
+      <Lightbox open={zoomOpen} src={displayResultUrl || ''} alt="Try-on, full size" zoomable onClose={() => setZoomOpen(false)} />
       <VendorLimitModal isOpen={showVendorLimitModal} onClose={() => setShowVendorLimitModal(false)} userType={limitVariant} />
       <VendorUpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} userType="vendor" />
 
