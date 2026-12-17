@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ScanLine, Camera, Images, X, Heart, RefreshCw, Loader2, Check, Users, Sparkles, ArrowLeft } from 'lucide-react';
 import { API_URL, INVENTORY_API_URL } from '../../config';
-import { uploadSelfie } from '../../utils/imageUpload';
+import { uploadSelfie, shrinkPicked } from '../../utils/imageUpload';
 import { saveToHistory, getActiveImage } from '../../utils/imageStore';
 import QrScanner from '../../components/QrScanner';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -165,10 +165,11 @@ function TryOnList() {
     add(tag.productCode, tag.variant, tag.source);
   };
 
-  const choose = (e) => {
-    const file = e.target.files?.[0];
+  const choose = async (e) => {
+    const picked = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!picked) return;
+    const file = await shrinkPicked(picked);
     if (photo?.preview) URL.revokeObjectURL(photo.preview);
     humanUrl.current = null;
     setPhoto({ file, preview: URL.createObjectURL(file) });

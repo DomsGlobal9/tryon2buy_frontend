@@ -72,8 +72,13 @@ export async function toUploadableJpeg(source) {
   }
 
   let blobUrl = URL.createObjectURL(source);
+  // Kept out here so the finally can let go of them: a decoded 48 MP photo is ~190 MB, and
+  // Safari on iPhone keeps a canvas's pixels until its size is set to 0 -- a few photos picked
+  // in a row then ended in "not enough memory".
+  let img = null;
+  let canvas = null;
   try {
-    const img = await loadImage(blobUrl).catch(async (err) => {
+    img = await loadImage(blobUrl).catch(async (err) => {
       // Only Safari opens HEIC (the iPhone photo format) natively. Elsewhere convert it here
       // with heic2any, loaded only when needed; it keeps the photo's orientation.
       if (/image\/hei[cf]/i.test(source.type || '') || /\.hei[cf]$/i.test(source.name || '')) {
@@ -99,7 +104,7 @@ export async function toUploadableJpeg(source) {
       height = Math.round(height * scale);
     }
 
-    const canvas = document.createElement('canvas');
+    canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
@@ -123,7 +128,22 @@ export async function toUploadableJpeg(source) {
     return new File([blob], 'selfie.jpg', { type: 'image/jpeg' });
   } finally {
     URL.revokeObjectURL(blobUrl);
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+    if (img) img.src = '';
   }
+}
+
+/**
+ * A photo the person has just picked, made small at once (17 Dec 2026).
+ *
+ * Pickers used to keep the camera original -- often 40 MB, up to 48 MP -- and show it, store it
+ * in the photo history (up to 10) and show it again in the history row, each decoded at full
+ * size. A few photos in, the browser ran out of memory. Shrunk here, the preview, the history
+ * and the upload all use the same ~300 KB JPEG. If it cannot be shrunk, the original is kept,
+ * which is what happened before; the upload then says what is wrong with it.
+ */
+export async function shrinkPicked(file) {
+  try { return await toUploadableJpeg(file); } catch { return file; }
 }
 
 /**

@@ -3,7 +3,7 @@ const SilkCanvas = lazy(() => import('../../components/ui/SilkCanvas'));
 import { API_URL } from '../../config';
 import { Upload, Check, RefreshCw, X, Camera } from 'lucide-react';
 import { newClientRequestId, recoverGeneration, userFacingMessage, userFacingError } from '../../utils/generationRecovery';
-import { toUploadableJpeg, uploadSelfie } from '../../utils/imageUpload';
+import { toUploadableJpeg, uploadSelfie, shrinkPicked } from '../../utils/imageUpload';
 
 // Stop holding a socket the network has given up on; the result is then collected by polling.
 const GENERATION_REQUEST_TIMEOUT_MS = 120000;
@@ -410,23 +410,24 @@ export default function TryonWorkspace({ onExit }) {
     });
   };
 
+  // The model photo, made small when picked (see shrinkPicked); the old preview is let go.
+  const acceptHumanFile = async (picked) => {
+    const file = await shrinkPicked(picked);
+    const url = URL.createObjectURL(file);
+    setSelectedImage(prev => {
+      if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+      return url;
+    });
+    setSelectedFile(file);
+  };
+
   const handleFileChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      const url = URL.createObjectURL(file);
-      setSelectedImage(url);
-      setSelectedFile(file);
-    }
+    if (e.target.files && e.target.files[0]) acceptHumanFile(e.target.files[0]);
   };
 
   const handleHumanDrop = (e) => {
     e.preventDefault();
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      const file = e.dataTransfer.files[0];
-      const url = URL.createObjectURL(file);
-      setSelectedImage(url);
-      setSelectedFile(file);
-    }
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) acceptHumanFile(e.dataTransfer.files[0]);
   };
 
   const handleDragOver = (e) => {

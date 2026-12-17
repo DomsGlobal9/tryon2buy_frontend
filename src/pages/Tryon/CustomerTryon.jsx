@@ -12,7 +12,7 @@ import FloatingImageAnimation from '../../components/FloatingImageAnimation';
 import VendorUpgradeModal from '../../components/VendorUpgradeModal';
 import { newClientRequestId, recoverGeneration, userFacingMessage, userFacingError } from '../../utils/generationRecovery';
 import ErrorScreen, { NETWORK_PROBLEM } from '../../components/ErrorScreen';
-import { uploadSelfie } from '../../utils/imageUpload';
+import { shrinkPicked, uploadSelfie } from '../../utils/imageUpload';
 import { categoryLabel } from '../../utils/categories';
 import { getVendorToken, clearVendorSession, isGuestMode, getGuestDeviceId, authProblem } from '../../utils/auth';
 import { BrandLoader } from '../../components/RouteLoading';
@@ -245,9 +245,9 @@ export default function CustomerTryon() {
     };
   }, [selectedImage]);
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
+      const file = await shrinkPicked(e.target.files[0]);
       // No size limit. The photograph is re-encoded through a canvas before it is sent
       // (toUploadableJpeg caps the long edge at 1600px), so a 40MB camera original leaves
       // this browser as a few hundred KB. Rejecting it here only ever turned away a photo
@@ -295,13 +295,14 @@ export default function CustomerTryon() {
     cameraInputRef.current?.click();
   };
 
-  const handleDrop = (e) => {
+  const handleDrop = async (e) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      const file = e.dataTransfer.files[0];
-      if (file.type.startsWith('image/')) {
+      const picked = e.dataTransfer.files[0];
+      if (picked.type.startsWith('image/')) {
+        const file = await shrinkPicked(picked);
         // No size limit. The photograph is re-encoded through a canvas before it is sent
         // (toUploadableJpeg caps the long edge at 1600px), so a 40MB camera original leaves
         // this browser as a few hundred KB. Rejecting it here only ever turned away a photo
