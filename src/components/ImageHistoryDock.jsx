@@ -331,23 +331,23 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
         className="relative aspect-[3/4] bg-soft overflow-hidden group disabled:cursor-not-allowed">
         <ThumbWithFallback src={img.previewUrl} alt={`Photo ${idx + 1}`} label="Photo gone" />
         {inUse(img) ? (
-          <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded bg-ink px-1.5 py-0.5 text-[11px] font-medium text-white">
+          <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded bg-ink px-1.5 py-0.5 text-[12px] font-medium text-white">
             <span className="size-1.5 rounded-full bg-[#4ade80]" /> In use
           </span>
         ) : (
-          <span className="absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[11px] font-medium text-ink tabular-nums">{minsLeft(img)} min</span>
+          <span className="absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[12px] font-medium text-ink tabular-nums">{minsLeft(img)} min</span>
         )}
         {!busy && <span className="absolute inset-0 bg-ink/0 group-hover:bg-ink/10 transition-colors" />}
       </button>
       <div className="flex items-center justify-between gap-1 pl-2 pr-1 py-1">
-        <span className="min-w-0 text-[11.5px] leading-tight text-muted">
+        <span className="min-w-0 text-[12px] leading-tight text-muted">
           {activeDock.shared ? `${(img.results || []).length} try-on${(img.results || []).length === 1 ? '' : 's'}` : `Photo ${idx + 1}`}
         </span>
         <span className="flex items-center">
           <button type="button" onClick={() => handlePromote(img.id)} disabled={busy} title={busy ? BUSY_HINT : undefined}
-            className="h-7 px-2 rounded text-[12.5px] font-medium text-ink hover:bg-paper disabled:opacity-40">Use</button>
+            className="h-9 px-3 rounded-md text-[13px] font-medium text-ink hover:bg-paper disabled:opacity-40">Use</button>
           <button type="button" onClick={() => handleDelete(img.id)} disabled={busy} aria-label="Delete this photo" title={busy ? BUSY_HINT : 'Delete'}
-            className="size-7 grid place-items-center rounded text-muted hover:text-accent-dark hover:bg-paper disabled:opacity-40"><Trash2 className="w-3.5 h-3.5" /></button>
+            className="size-9 grid place-items-center rounded-md text-muted hover:text-accent-dark hover:bg-paper disabled:opacity-40"><Trash2 className="w-4 h-4" /></button>
         </span>
       </div>
     </motion.li>
@@ -359,7 +359,7 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
       <button type="button" onClick={() => handlePickGarment(g)} disabled={busy} title={busy ? BUSY_HINT : 'Try this outfit'}
         className="relative aspect-[3/4] bg-soft overflow-hidden disabled:cursor-not-allowed">
         <ThumbWithFallback src={g.imageUrl} alt={g.title} label="Outfit image gone" icon={Shirt} />
-        <span className="absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[11px] font-medium text-ink tabular-nums">
+        <span className="absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[12px] font-medium text-ink tabular-nums">
           {g.tryOnCount} {g.tryOnCount === 1 ? 'try-on' : 'try-ons'}
         </span>
       </button>
@@ -371,7 +371,7 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
         <button type="button" onClick={() => handlePickGarment(g)} disabled={busy} title={busy ? BUSY_HINT : undefined}
           className="h-7 px-2 rounded text-[12.5px] font-medium text-ink hover:bg-paper disabled:opacity-40">Try this</button>
         <button type="button" onClick={() => handleDeleteGarment(g)} disabled={busy} aria-label={`Clear ${g.title}`} title={busy ? BUSY_HINT : 'Clear'}
-          className="size-7 grid place-items-center rounded text-muted hover:text-accent-dark hover:bg-paper disabled:opacity-40"><Trash2 className="w-3.5 h-3.5" /></button>
+          className="size-9 grid place-items-center rounded-md text-muted hover:text-accent-dark hover:bg-paper disabled:opacity-40"><Trash2 className="w-4 h-4" /></button>
       </div>
     </motion.li>
   );

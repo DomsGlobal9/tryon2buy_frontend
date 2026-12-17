@@ -43,7 +43,7 @@ export default function HowItWorks({ page, compact = false, className = '' }) {
   return (
     <>
       <button ref={btn} type="button" onClick={show} aria-label={`How it works: ${en.title}`} data-how-it-works={page}
-        className={`h-9 px-2 md:px-3 rounded-md inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink hover:bg-soft transition-colors whitespace-nowrap ${className}`}>
+        className={`relative tap-target h-9 px-2 md:px-3 rounded-md inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink hover:bg-soft transition-colors whitespace-nowrap ${className}`}>
         <CircleHelp className="w-4 h-4" />
         {!compact && <span className="hidden sm:inline">How it works</span>}
       </button>

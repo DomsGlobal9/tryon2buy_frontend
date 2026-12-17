@@ -943,21 +943,23 @@ export default function VendorTryon() {
               <p className="text-[13px] font-medium">Photo ready</p>
               <p className="text-[12px] text-muted">Kept for 20 minutes, on every device of this shop.</p>
               <div className="flex gap-2 mt-2">
-                <button type="button" onClick={triggerFileBrowser} className="h-8 px-3 rounded-md border border-line text-[12.5px] font-medium hover:bg-paper">Replace</button>
-                <button type="button" onClick={clearImage} className="h-8 px-3 rounded-md text-[12.5px] font-medium text-muted hover:bg-soft">Remove</button>
+                <button type="button" onClick={triggerFileBrowser} className="h-10 px-4 rounded-md border border-line text-[13px] font-medium hover:bg-paper">Replace</button>
+                <button type="button" onClick={clearImage} className="h-10 px-4 rounded-md text-[13px] font-medium text-muted hover:bg-soft">Remove</button>
               </div>
             </div>
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-2 px-3 py-6 text-center">
-            <button type="button" onClick={triggerFileBrowser} className="flex flex-col items-center gap-1 text-muted hover:text-ink">
-              <Upload className="w-4 h-4" /><span className="text-[13px]">Upload a photo</span>
-            </button>
-            {isTouch && (
-              <button type="button" onClick={triggerCamera} className="flex items-center gap-1 rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] text-ink">
-                <Camera className="w-3.5 h-3.5" />Camera
+          <div className="flex flex-col items-center gap-3 px-3 py-5 text-center">
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <button type="button" onClick={triggerFileBrowser} className="h-11 px-4 rounded-lg border border-ink bg-white text-[14px] font-medium text-ink inline-flex items-center gap-2 hover:bg-paper">
+                <Upload className="w-4 h-4" />Upload a photo
               </button>
-            )}
+              {isTouch && (
+                <button type="button" onClick={triggerCamera} className="h-11 px-4 rounded-lg border border-line bg-white text-[14px] font-medium text-ink inline-flex items-center gap-2">
+                  <Camera className="w-4 h-4" />Take a photo
+                </button>
+              )}
+            </div>
             <p className="text-[12px] text-muted mt-1">Full length, standing straight, facing the camera.</p>
           </div>
         )}
@@ -979,14 +981,14 @@ export default function VendorTryon() {
         {editTab === 'background'
           ? BACKGROUND_OPTIONS.map((bg) => (
             <button key={bg.id} type="button" onClick={() => setSelectedBg(bg.id)} disabled={busyNow} title={bg.name} className="shrink-0 w-[84px] text-left">
-              <img src={thumb(bg.image, 320)} alt="" className={`w-[84px] h-[104px] object-cover rounded-md ring-2 ${selectedBg === bg.id ? 'ring-ink' : 'ring-transparent'}`} />
-              <span className="block mt-1 text-[11.5px] text-muted truncate">{bg.name}</span>
+              <img src={thumb(bg.image, 320)} alt="" onError={(e) => { if (e.currentTarget.src !== bg.image) e.currentTarget.src = bg.image; }} className={`w-[84px] h-[104px] object-cover rounded-md ring-2 ${selectedBg === bg.id ? 'ring-ink' : 'ring-transparent'}`} />
+              <span className="block mt-1 text-[12px] leading-tight text-muted line-clamp-2">{bg.name}</span>
             </button>
           ))
           : optionsFor.map((o) => (
             <button key={o.id} type="button" onClick={() => chooseFor(o.id)} disabled={busyNow} className="shrink-0 w-[84px] text-left">
-              <img src={thumb(o.image, 320)} alt="" className={`w-[84px] h-[84px] object-cover rounded-md ring-2 ${chosenFor === o.id ? 'ring-ink' : 'ring-transparent'}`} />
-              <span className="block mt-1 text-[11.5px] text-muted truncate">{o.name}</span>
+              <img src={thumb(o.image, 320)} alt="" onError={(e) => { if (e.currentTarget.src !== o.image) e.currentTarget.src = o.image; }} className={`w-[84px] h-[84px] object-cover rounded-md ring-2 ${chosenFor === o.id ? 'ring-ink' : 'ring-transparent'}`} />
+              <span className="block mt-1 text-[12px] leading-tight text-muted line-clamp-2">{o.name}</span>
             </button>
           ))}
       </div>
@@ -1018,7 +1020,7 @@ export default function VendorTryon() {
             <img src={thumb(drapedDressUrl, 320)} alt="" className="w-11 h-[60px] object-cover object-top rounded bg-soft shrink-0" />
             <div className="min-w-0">
               <p className="text-[12px] text-muted">Fitting</p>
-              <p className="font-serif text-[19px] leading-tight truncate">{sourceGeneration.title || categoryLabel(sourceGeneration.category) || 'This look'}</p>
+              <p className="font-serif text-[19px] leading-tight line-clamp-2">{sourceGeneration.title || categoryLabel(sourceGeneration.category) || 'This look'}</p>
             </div>
           </section>
           {photoPanel}
@@ -1040,6 +1042,11 @@ export default function VendorTryon() {
               {busyNow && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/40">
                   <SafeLottie src={LOTTIE_FITTING} size={160} />
+                  {tryonState === 'generating' && (
+                    <div className="w-48 h-1 rounded-full bg-white/70 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
+                      <div className="h-full bg-ink transition-all duration-500" style={{ width: `${Math.max(4, progress)}%` }} />
+                    </div>
+                  )}
                   <span className="text-[13px] font-medium">{tryonState === 'generating' ? 'Fitting the outfit, about 30 seconds' : 'Applying the change'}</span>
                 </div>
               )}
@@ -1114,7 +1121,7 @@ export default function VendorTryon() {
                 </button>
               )}
               <span className={`text-[12.5px] text-muted sm:ml-auto ${tryonState === 'generated' ? 'hidden lg:inline' : ''}`}>
-                {tryonState === 'generating' ? 'You can keep this page open while it works.' : !selectedImage ? 'Add the customer photo to start.' : 'Pictures are 2K.'}
+                {tryonState === 'generating' ? 'You can keep this page open while it works.' : !selectedImage ? 'Add the customer photo to start.' : 'About 30 seconds.'}
               </span>
             </div>
           </div>

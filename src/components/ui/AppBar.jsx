@@ -21,7 +21,7 @@ export default function AppBar({ links = [], right = null, homeTo = '/', back = 
     <div className="h-14 flex items-center gap-2 md:gap-5 px-2 md:px-5">
       {showBack && (
         <button type="button" onClick={goBack} aria-label="Back"
-          className="size-9 shrink-0 grid place-items-center rounded-full text-ink hover:bg-soft active:scale-95 transition">
+          className="relative tap-target size-9 shrink-0 grid place-items-center rounded-full text-ink hover:bg-soft active:scale-95 transition">
           <ArrowLeft className="w-[18px] h-[18px]" />
         </button>
       )}

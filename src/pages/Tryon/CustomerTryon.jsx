@@ -745,8 +745,8 @@ export default function CustomerTryon() {
       <div className="flex gap-2.5 overflow-x-auto no-scrollbar px-4 md:px-6 py-3">
         {stripItems.map(it => (
           <button key={it.id} type="button" disabled={busy} onClick={it.pick} title={it.name} className="w-[84px] shrink-0 text-left disabled:opacity-50">
-            <img src={thumb(it.image, 320)} alt="" className={`w-[84px] h-[64px] object-cover rounded-md ring-2 ${it.on ? 'ring-ink' : 'ring-transparent'}`} />
-            <span className={`block mt-1 text-[11.5px] leading-tight truncate ${it.on ? 'text-ink' : 'text-muted'}`}>{it.name}</span>
+            <img src={thumb(it.image, 320)} alt="" onError={(e) => { if (e.currentTarget.src !== it.image) e.currentTarget.src = it.image; }} className={`w-[84px] h-[64px] object-cover rounded-md ring-2 ${it.on ? 'ring-ink' : 'ring-transparent'}`} />
+            <span className={`block mt-1 text-[12px] leading-tight line-clamp-2 ${it.on ? 'text-ink' : 'text-muted'}`}>{it.name}</span>
           </button>
         ))}
       </div>
