@@ -586,18 +586,28 @@ function useMovableBubble(reduceMotion) {
   };
   const saved = () => { try { return JSON.parse(localStorage.getItem(BUBBLE_KEY)) || null; } catch { return null; } };
 
+  // The saved spot is applied when the BUBBLE appears, not when the dock does: the bubble only
+  // shows once the photo history has loaded, which on a slow phone is well after the page.
+  const apply = () => { const s = saved(); if (s) place(s.side, s.y, false); };
+  const timer = useRef(null);
+  const applyRef = useRef(apply); applyRef.current = apply;
+  // One function for the bubble's whole life: an inline one would be re-attached on every render.
+  const attach = useRef((node) => {
+    el.current = node;
+    clearTimeout(timer.current);
+    if (node) timer.current = setTimeout(() => applyRef.current(), 450); // after the slide-in has settled
+  }).current;
   useEffect(() => {
-    // A saved spot is applied once the bubble has a size; a turned or resized screen keeps it on screen.
-    const apply = () => { const s = saved(); if (s) place(s.side, s.y, false); };
-    const t = setTimeout(apply, 450); // after the slide-in has settled
-    window.addEventListener('resize', apply);
-    return () => { clearTimeout(t); window.removeEventListener('resize', apply); };
+    // A turned or resized screen keeps it on screen.
+    const onResize = () => applyRef.current();
+    window.addEventListener('resize', onResize);
+    return () => { clearTimeout(timer.current); window.removeEventListener('resize', onResize); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     justDragged: () => { const m = moved.current; moved.current = false; return m; },
     props: {
-      ref: el,
+      ref: attach,
       style: { x, y },
       drag: true,
       dragMomentum: false,
