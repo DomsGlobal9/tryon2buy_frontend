@@ -62,6 +62,9 @@ async function lookUp(clientId, productCode, variant) {
     const res = await fetch(url);
     const body = await res.json().catch(() => ({}));
     if (!res.ok) return { error: body?.message || 'That tag does not match anything to try on.' };
+    // An answer with no garment in it (an empty or half reply) is treated as not found, not trusted:
+    // reading it as a garment crashed the page.
+    if (!body?.data || typeof body.data !== 'object') return { error: 'That tag does not match anything to try on.' };
     return { garment: body.data };
   } catch {
     return { error: 'We could not reach the shop. Check your connection and try again.' };

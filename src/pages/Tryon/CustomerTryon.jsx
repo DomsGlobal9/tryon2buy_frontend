@@ -779,7 +779,7 @@ export default function CustomerTryon() {
         <button type="button" onClick={handleBack} aria-label="Back" className="size-9 grid place-items-center rounded-md text-muted hover:bg-soft hover:text-ink">
           <ChevronLeft className="w-5 h-5" />
         </button>
-        <button type="button" onClick={goLogo} aria-label="TryOn2Buy">
+        <button type="button" onClick={goLogo} aria-label="TryOn2Buy" className="relative tap-target">
           <img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="h-6 md:h-8 object-contain" />
         </button>
         <span className="flex-1" />

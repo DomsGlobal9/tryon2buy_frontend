@@ -149,7 +149,7 @@ export default function AboutUs() {
         
         {/* Desktop Links */}
         <div className="hidden md:flex items-center gap-8">
-          <Link to="/" className="text-[11px] uppercase tracking-widest font-bold hover:text-accent transition-colors font-sans">
+          <Link to="/" className="relative tap-target text-[11px] uppercase tracking-widest font-bold hover:text-accent transition-colors font-sans">
             HOME
           </Link>
           
@@ -182,11 +182,11 @@ export default function AboutUs() {
             </div>
           </div>
           
-          <Link to="/blog" className="text-[11px] uppercase tracking-widest font-bold hover:text-accent transition-colors font-sans">
+          <Link to="/blog" className="relative tap-target text-[11px] uppercase tracking-widest font-bold hover:text-accent transition-colors font-sans">
             JOURNAL
           </Link>
           
-          <Link to="/login" state={{ isLogin: false }} className="text-[11px] uppercase tracking-widest font-bold hover:text-accent transition-colors font-sans">
+          <Link to="/login" state={{ isLogin: false }} className="relative tap-target text-[11px] uppercase tracking-widest font-bold hover:text-accent transition-colors font-sans">
             SIGNUP
           </Link>
           <Link to="/login" state={{ isLogin: true }} className="bg-[#1a1410] text-white px-6 py-2.5 text-[11px] uppercase tracking-widest font-bold hover:bg-accent transition-colors flex items-center gap-2 font-sans">

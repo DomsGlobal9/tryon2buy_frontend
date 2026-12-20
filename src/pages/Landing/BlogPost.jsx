@@ -109,7 +109,7 @@ export default function BlogPost() {
       <div className="min-h-screen bg-[#faf7f2] flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-4xl font-serif mb-4">Post Not Found</h1>
-          <Link to="/blog" className="text-accent font-bold hover:underline">Back to Journal</Link>
+          <Link to="/blog" className="relative tap-target text-accent font-bold hover:underline">Back to Journal</Link>
         </div>
       </div>
     );
@@ -121,7 +121,7 @@ export default function BlogPost() {
       
       <article className="pt-32 pb-24 md:pt-40 md:pb-32">
         <div className="max-w-[1200px] mx-auto px-6 md:px-12 mb-12 text-center">
-          <Link to="/blog" className="inline-flex items-center gap-2 text-sm font-bold text-muted hover:text-[#1A1410] transition-colors mb-8">
+          <Link to="/blog" className="relative tap-target inline-flex items-center gap-2 text-sm font-bold text-muted hover:text-[#1A1410] transition-colors mb-8">
             <ArrowLeft className="w-4 h-4" /> Back to Journal
           </Link>
           <div className="text-xs uppercase tracking-widest font-bold text-accent mb-4">{post.category}</div>

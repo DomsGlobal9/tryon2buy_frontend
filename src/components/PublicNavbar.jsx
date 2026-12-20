@@ -59,7 +59,7 @@ export default function PublicNavbar() {
           {/* The same menu as the home page (About us, Solutions, Journal, Sign up, Login); this one
               used to read Solutions, Company, Sign In, Book a Demo. */}
           <div className="hidden md:flex items-center gap-8">
-            <Link to="/about" className="text-[11px] uppercase tracking-widest font-bold text-[#1A1410] hover:text-accent transition-colors">About Us</Link>
+            <Link to="/about" className="relative tap-target text-[11px] uppercase tracking-widest font-bold text-[#1A1410] hover:text-accent transition-colors">About Us</Link>
             <div
               className="relative"
               onMouseEnter={() => setSolutionsOpen(true)}
@@ -88,8 +88,8 @@ export default function PublicNavbar() {
                 )}
               </AnimatePresence>
             </div>
-            <Link to="/blog" className="text-[11px] uppercase tracking-widest font-bold text-[#1A1410] hover:text-accent transition-colors">Journal</Link>
-            <Link to="/login" state={{ isLogin: false }} className="text-[11px] uppercase tracking-widest font-bold text-[#1A1410] hover:text-accent transition-colors">Sign Up</Link>
+            <Link to="/blog" className="relative tap-target text-[11px] uppercase tracking-widest font-bold text-[#1A1410] hover:text-accent transition-colors">Journal</Link>
+            <Link to="/login" state={{ isLogin: false }} className="relative tap-target text-[11px] uppercase tracking-widest font-bold text-[#1A1410] hover:text-accent transition-colors">Sign Up</Link>
             <Link to="/login" state={{ isLogin: true }} className="bg-[#1a1410] text-white px-6 py-2.5 text-[11px] uppercase tracking-widest font-bold hover:bg-accent transition-colors flex items-center gap-2">
               Login <ArrowRight className="w-3.5 h-3.5" />
             </Link>

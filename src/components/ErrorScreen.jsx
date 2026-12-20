@@ -5,7 +5,7 @@ export default function ErrorScreen({ message, onRetry }) {
   return (
     <div className="min-h-[100dvh] bg-paper flex flex-col font-sans text-ink">
       <header className="h-14 shrink-0 bg-white border-b border-line flex items-center px-4 md:px-6">
-        <Link to="/" aria-label="TryOn2Buy home"><img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="h-6 md:h-9 object-contain" /></Link>
+        <Link to="/" aria-label="TryOn2Buy home" className="relative tap-target"><img src="/TRYON2BUY%20LOGO%20(black%20).png" alt="TryOn2Buy" className="h-6 md:h-9 object-contain" /></Link>
       </header>
       <main className="flex-1 flex flex-col items-center justify-center gap-5 px-6 text-center">
         <h1 className="font-serif text-[28px] leading-tight">Something is not quite right</h1>
