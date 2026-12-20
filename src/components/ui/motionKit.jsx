@@ -39,6 +39,19 @@ export function Tabs({ items, value, onChange, id = 'tabs' }) {
  * closes on Escape or a click on the backdrop, and shrinks back on close.
  */
 export function Lightbox({ open, layoutId, src, alt = 'Full size', onClose, actions, zoomable = false }) {
+  // Until the picture has arrived its box has no size, so the cross (pinned to the picture's
+  // corner) fell to the middle of the screen, on top of the buttons. Hold a picture-sized space
+  // until it loads.
+  const [loadedSrc, setLoadedSrc] = useState(null);
+  const ready = !src || loadedSrc === src;
+  useEffect(() => {
+    if (!open || !src) return undefined;
+    let live = true;
+    const probe = new Image();
+    probe.onload = probe.onerror = () => { if (live) setLoadedSrc(src); };
+    probe.src = src;
+    return () => { live = false; };
+  }, [open, src]);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
@@ -53,7 +66,8 @@ export function Lightbox({ open, layoutId, src, alt = 'Full size', onClose, acti
           onClick={onClose}>
           <motion.div className="absolute inset-0 bg-ink/90" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
           {/* The cross sits on the picture's own corner, where the eye is looked for, not on the screen's. */}
-          <div className="relative max-w-full">
+          <div className={`relative max-w-full ${ready ? '' : 'w-[min(360px,86vw)] h-[min(480px,70vh)] rounded-lg bg-white/[.06]'}`}>
+            {!ready && <span className="absolute inset-0 grid place-items-center text-[13px] text-white/70" role="status">Loading the picture</span>}
             {zoomable ? (
               <ZoomImage src={src} alt={alt} layoutId={layoutId} />
             ) : (
