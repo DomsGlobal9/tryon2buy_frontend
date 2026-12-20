@@ -210,6 +210,7 @@ const VendorUpload = () => {
       
       if (res.status === 401) return sendToLogin();
       const data = await res.json().catch(() => ({}));
+      if (data.code === 'TRYON_PAUSED') throw Object.assign(new Error(data.error), { isUserFacing: true });
       if (!res.ok || data.error || !data.result_image_url) throw new Error(data.error || `generate ${res.status}`);
 
       setResultImage(data.result_image_url);
@@ -218,7 +219,7 @@ const VendorUpload = () => {
     } catch (err) {
       // Detail to the console; the server's wording (or a parser error) is not for this screen.
       console.error('[VendorUpload] generate failed', err);
-      setError("The model photo didn't come out this time. Please try again.");
+      setError(err.isUserFacing ? err.message : "The model photo didn't come out this time. Please try again.");
     } finally {
       setLoading(false);
     }

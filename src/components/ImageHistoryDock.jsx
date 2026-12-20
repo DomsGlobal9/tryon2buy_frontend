@@ -405,6 +405,9 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
    * the same handlers as the pop-up below; only the drawing differs, so the shared-dock rules
    * (in-use questions, busy lock, polling) are unchanged.
    */
+  // Before the inline return below: hooks run on every render, in the same order.
+  const drag = useMovableBubble(reduceMotion);
+
   if (inline) {
     return (
       <div className="flex flex-col">
@@ -430,7 +433,6 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
 
   const count = inactiveHistory.length + garments.length;
   const stack = inactiveHistory.slice(0, 2);
-  const drag = useMovableBubble(reduceMotion);
 
   return (
     <>
