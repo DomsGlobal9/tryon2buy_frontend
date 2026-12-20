@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { API_URL } from '../../config';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, Upload, Lock, Camera, X, RefreshCw, Eye, Palette } from 'lucide-react';
+import PoseGuideLink from '../../components/PoseGuide';
 import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
 import { ResultReveal, Lightbox, BottomSheet as LookSheet } from '../../components/ui/motionKit';
 import VendorLimitModal from '../../components/VendorLimitModal';
@@ -712,7 +713,7 @@ export default function CustomerTryon() {
       ) : (
         <div className="flex flex-col items-center justify-center gap-2.5 px-4 py-7 text-center">
           <img src="https://res.cloudinary.com/doiezptnn/image/upload/w_160,c_limit,f_auto,q_auto/v1782733465/79061311-f8ef-4542-88ea-4783015af68d_z2bhdi.png" alt="Example of a good photo" className="w-12 h-16 object-cover object-top rounded" />
-          <p className="text-[13px] text-ink">A full-length photo, standing straight</p>
+          <p className="text-[13px] text-ink">Full length, standing straight and facing the camera</p>
           <div className="flex items-center gap-2">
             <button type="button" onClick={triggerFileBrowser} className="h-9 px-4 rounded-full border border-ink text-[13px] font-medium text-ink hover:bg-white flex items-center gap-1.5">
               <Upload className="w-3.5 h-3.5" /> Upload
@@ -799,7 +800,10 @@ export default function CustomerTryon() {
             </div>
           </div>
           <div className="p-4 md:p-5">
-            <h3 className="text-[13px] font-semibold mb-2.5">Your photo</h3>
+            <div className="flex items-baseline justify-between gap-3 mb-2.5">
+              <h3 className="text-[13px] font-semibold">Your photo</h3>
+              <PoseGuideLink />
+            </div>
             {photoBox}
             <p className="flex items-center gap-1.5 text-[12px] text-muted mt-2.5"><Lock className="w-3.5 h-3.5 shrink-0" /> Used only for this try-on, never shared.</p>
           </div>

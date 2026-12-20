@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { API_URL, INVENTORY_API_URL, INVENTORY_APP_URL } from '../../config';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Check, ChevronLeft, RefreshCw, FolderOpen, Lock, Camera, X } from 'lucide-react';
+import PoseGuideLink from '../../components/PoseGuide';
 import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
 import VendorLimitModal from '../../components/VendorLimitModal';
 import { saveToHistory, getActiveImage, deactivateActiveImage, subscribeToImageEvents, EVENTS, saveTryonResult, getTryonResultsBySelfie, deleteTryonResult, pingSelfieActivity } from '../../utils/imageStore';
@@ -785,6 +786,7 @@ export default function ClientTryon() {
                 <div>
                   <h2 className="text-[17px] font-semibold text-[#1a1410] mb-0.5">Add your photo</h2>
                   <p className="text-[13px] text-muted leading-snug">Full length, standing straight and facing the camera, like the example.</p>
+                  <PoseGuideLink className="mt-1" />
                 </div>
               </div>
 
