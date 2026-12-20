@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { thumb } from '../../utils/thumb';
 import { Upload, Check, Camera, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -12,6 +12,7 @@ import AppBar, { BarButton, LogOut } from '../../components/ui/AppBar';
 import { useIsTouchDevice } from '../../utils/device';
 import { B2B_LINKS } from '../../components/ui/b2bLinks';
 import HowItWorks from '../../components/ui/HowItWorks';
+import PhotoGuide from '../../components/PhotoGuide';
 
 const CATEGORY_SLOTS = {
   SAREE: [
@@ -54,6 +55,16 @@ const VendorUpload = () => {
   const [sku, setSku] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
+  // How to photograph: opened only on request (see components/PhotoGuide).
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideOrigin, setGuideOrigin] = useState(null);
+  const guideBtn = useRef(null);
+  const openGuide = () => {
+    const r = guideBtn.current?.getBoundingClientRect();
+    setGuideOrigin(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null);
+    setGuideOpen(true);
+  };
+  const closeGuide = () => { setGuideOpen(false); guideBtn.current?.focus({ preventScroll: true }); };
   const [allowedCategories, setAllowedCategories] = useState([]);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [selectedDupattaStyle, setSelectedDupattaStyle] = useState(null);
@@ -380,6 +391,7 @@ const VendorUpload = () => {
               <p className="text-[12px] text-muted mt-2.5 leading-relaxed">
                 {category === 'SAREE' ? 'A flat-lay or mannequin photo of the whole saree. Close-ups of the pallu, the border and the blouse are optional.' : 'Flat-lay or mannequin photos of the stitched garment, one part in each box.'}
               </p>
+              <button type="button" ref={guideBtn} onClick={openGuide} data-photo-guide-link className="relative tap-target mt-1.5 text-[12.5px] font-medium text-accent hover:underline underline-offset-2">How to photograph</button>
             </section>
           )}
 
@@ -444,6 +456,7 @@ const VendorUpload = () => {
         </main>
       </div>
 
+      <PhotoGuide open={guideOpen} onClose={closeGuide} category={category || 'SAREE'} origin={guideOrigin} />
       <VendorProfileModal isOpen={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} />
     </div>
   );

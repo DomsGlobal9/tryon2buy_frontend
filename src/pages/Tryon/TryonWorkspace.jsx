@@ -23,6 +23,7 @@ import AppBar, { BarButton, LogOut } from '../../components/ui/AppBar';
 import Dialog from '../../components/ui/Dialog';
 import { useIsTouchDevice } from '../../utils/device';
 import HowItWorks from '../../components/ui/HowItWorks';
+import PhotoGuide from '../../components/PhotoGuide';
 
 /**
  * Every asset here used to point at http://localhost:3845 -- the local asset server of the
@@ -153,6 +154,16 @@ export default function TryonWorkspace() {
 
   // Workspace configuration states
   const [category, setCategory] = useState("SAREE");
+  // How to photograph: opened only on request (see components/PhotoGuide).
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideOrigin, setGuideOrigin] = useState(null);
+  const guideBtn = useRef(null);
+  const openGuide = () => {
+    const r = guideBtn.current?.getBoundingClientRect();
+    setGuideOrigin(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null);
+    setGuideOpen(true);
+  };
+  const closeGuide = () => { setGuideOpen(false); guideBtn.current?.focus({ preventScroll: true }); };
 
   // Selection references for BOTH flows
   const [garmentUploads, setGarmentUploads] = useState({}); // multi-slot state for with_garment
@@ -614,6 +625,7 @@ export default function TryonWorkspace() {
                 ? 'A flat-lay or mannequin photo of the whole saree. Add close-ups of the pallu and the border for finer detail. Without a blouse photo, the blouse in the saree photo is used.'
                 : `Flat-lay or mannequin photos of the stitched ${categoryLabel(category).toLowerCase()}, one part in each box.`}
             </p>
+            <button type="button" ref={guideBtn} onClick={openGuide} data-photo-guide-link className="relative tap-target mt-1.5 text-[12.5px] font-medium text-accent hover:underline underline-offset-2">How to photograph</button>
             {uploadError && <p role="alert" className="text-[12.5px] text-accent-dark mt-2">{uploadError}</p>}
           </section>
 
@@ -692,6 +704,7 @@ export default function TryonWorkspace() {
         </main>
       </div>
 
+      <PhotoGuide open={guideOpen} onClose={closeGuide} category={category} origin={guideOrigin} />
       <VendorLimitModal isOpen={showLimitModal} onClose={() => setShowLimitModal(false)} userType={isGuestMode ? 'guest' : 'vendor'} />
       <VendorUpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} />
 

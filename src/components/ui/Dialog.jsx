@@ -52,7 +52,7 @@ export default function Dialog({ open, onClose, title, heading, subheader, close
           role="dialog" aria-modal="true" aria-label={title} lang={lang}
         >
           <motion.div
-            className={`bg-white w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'} rounded-t-2xl sm:rounded-xl shadow-xl max-h-[88vh] flex flex-col`}
+            className={`bg-white w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'} rounded-t-2xl sm:rounded-xl shadow-xl max-h-[88dvh] flex flex-col`}
             initial={card.initial} animate={card.animate} exit={card.exit} transition={card.transition}
           >
             <div className="flex items-center justify-between px-5 pt-5 pb-3">
@@ -62,7 +62,7 @@ export default function Dialog({ open, onClose, title, heading, subheader, close
               </button>
             </div>
             {subheader}
-            <div className="px-5 pb-5 overflow-y-auto text-[14px] text-muted leading-relaxed">{children}</div>
+            <div className="px-5 pb-5 overflow-y-auto overscroll-contain text-[14px] text-muted leading-relaxed">{children}</div>
             {footer && <div className="px-5 py-4 border-t border-line flex flex-col sm:flex-row gap-2 sm:justify-end">{footer}</div>}
           </motion.div>
         </motion.div>
