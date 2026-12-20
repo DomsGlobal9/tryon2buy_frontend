@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ScanLine, Camera, Images, X, Heart, RefreshCw, Loader2, Check, Users, Sparkles, ArrowLeft } from 'lucide-react';
 import { API_URL, INVENTORY_API_URL } from '../../config';

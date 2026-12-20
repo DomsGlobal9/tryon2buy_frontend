@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { KeyRound, Mail } from 'lucide-react';
 import Dialog from './ui/Dialog';
@@ -25,7 +24,7 @@ export default function VendorLimitModal({ isOpen, onClose, userType = 'guest', 
     vendor: {
       title: 'You have used your credits',
       text: 'Every try-on credit on your plan is used. Write to us and we will add more for you.',
-      primary: 'Write to us', icon: Mail, act: () => { window.location.href = CONTACT; },
+      primary: 'Write to us', icon: Mail, act: () => { window.location.assign(CONTACT); },
     },
     expired: {
       title: 'Please sign in again',

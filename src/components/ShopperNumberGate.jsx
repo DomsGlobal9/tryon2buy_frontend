@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { INVENTORY_API_URL } from '../config';
 
 /**

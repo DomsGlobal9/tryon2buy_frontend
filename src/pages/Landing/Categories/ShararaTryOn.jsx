@@ -1,4 +1,3 @@
-import React from 'react';
 import CategoryLayout from '../CategoryLayout';
 
 export default function ShararaTryOn() {

@@ -197,7 +197,7 @@ export async function getActiveImage() {
   try {
     const records = await getAllHistory();
     return records.find(r => r.isActive) || null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -302,7 +302,7 @@ export async function promoteToActive(id) {
       };
       tx.onerror = () => resolve(null);
     });
-  } catch(e) {
+ } catch { 
     return null;
   }
 }
@@ -331,7 +331,7 @@ export async function deactivateActiveImage() {
       };
       tx.onerror = () => resolve(false);
     });
-  } catch(e) {
+ } catch { 
     return false;
   }
 }
@@ -359,7 +359,7 @@ export async function deleteHistoryImage(id) {
       };
       tx.onerror = () => resolve(false);
     });
-  } catch(e) {
+ } catch { 
     return false;
   }
 }
@@ -380,7 +380,7 @@ export async function clearAllHistory() {
       };
       tx.onerror = () => resolve(false);
     });
-  } catch (e) {
+  } catch {
     return false;
   }
 }
@@ -494,7 +494,7 @@ export async function deleteTryonResult(resultId) {
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => resolve(false);
     });
-  } catch(e) {
+ } catch { 
     return false;
   }
 }

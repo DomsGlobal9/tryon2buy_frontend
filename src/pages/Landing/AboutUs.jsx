@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, CameraOff, MonitorPlay, Users2, ShieldCheck, Heart, Wand2, Menu, X } from 'lucide-react';
+import { ArrowRight, CameraOff, MonitorPlay, Users2, ShieldCheck, Heart, Wand2, X } from 'lucide-react';
 
 // Reusable Scroll Reveal Component (Triggers only once, always slides up)
 const RevealOnScroll = ({ children, className = "", delay = 0 }) => {

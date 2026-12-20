@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Trash2, X, Shirt } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion, useMotionValue, animate } from 'framer-motion';
 import ConfirmDialog from './ConfirmDialog';
@@ -73,7 +73,7 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
   const settleConfirm = (answer) => {
     setConfirmState((current) => { current?.resolve(answer); return null; });
   };
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [garments, setGarments] = useState([]);
   const [tab, setTab] = useState('photos');
 
@@ -81,19 +81,6 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
   //
   // A shared dock refreshes on every tick regardless: the reason it exists is that another
   // device may have added or removed a photograph, and nothing local would ever tell us.
-  useEffect(() => {
-    const int = setInterval(() => {
-      const currentTime = Date.now();
-      setNow(currentTime);
-
-      // A shared dock is refreshed by the facade's own poll, which announces to everything
-      // subscribed -- this badge and the page's selected photograph together. Polling again
-      // here would double the requests and still leave the two able to disagree.
-      if (activeDock.shared) return;
-      if (history.some(img => currentTime - img.lastUsedAt > EXPIRY_MS)) fetchHistory();
-    }, SHARED_POLL_MS);
-    return () => clearInterval(int);
-  }, [history, activeDock]);
 
   /**
    * The shop's tried-on garments. Returns nothing at all on a local dock, so the shopper
@@ -130,6 +117,20 @@ export default function ImageHistoryDock({ dock, onPick, onPickGarment, currentP
       console.warn("fetchHistory failed", e);
     }
   };
+  useEffect(() => {
+    const int = setInterval(() => {
+      const currentTime = Date.now();
+      setNow(currentTime);
+
+      // A shared dock is refreshed by the facade's own poll, which announces to everything
+      // subscribed -- this badge and the page's selected photograph together. Polling again
+      // here would double the requests and still leave the two able to disagree.
+      if (activeDock.shared) return;
+      if (history.some(img => currentTime - img.lastUsedAt > EXPIRY_MS)) fetchHistory();
+    }, SHARED_POLL_MS);
+    return () => clearInterval(int);
+  }, [history, activeDock]);
+
 
   // Cleanup object URLs on unmount
   useEffect(() => {

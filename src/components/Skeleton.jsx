@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 /** Warm shapes with a soft light passing over them, where content is about to appear. */
 const Block = ({ className = '' }) => <div className={`shimmer rounded-md ${className}`} />;

@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { API_URL, INVENTORY_API_URL, INVENTORY_APP_URL } from '../../config';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Check, ChevronLeft, RefreshCw, Lightbulb, CloudUpload, FolderOpen, Heart, Lock, Camera, X } from 'lucide-react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Check, ChevronLeft, RefreshCw, FolderOpen, Lock, Camera, X } from 'lucide-react';
 import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
 import VendorLimitModal from '../../components/VendorLimitModal';
-import { saveToHistory, getActiveImage, deactivateActiveImage, clearAllHistory, subscribeToImageEvents, EVENTS, saveTryonResult, getTryonResultsBySelfie, deleteTryonResult, updateTryonResult, pingSelfieActivity } from '../../utils/imageStore';
+import { saveToHistory, getActiveImage, deactivateActiveImage, subscribeToImageEvents, EVENTS, saveTryonResult, getTryonResultsBySelfie, deleteTryonResult, pingSelfieActivity } from '../../utils/imageStore';
 import { swipeable } from '../../utils/swipe';
 import FloatingImageAnimation from '../../components/FloatingImageAnimation';
 import VendorUpgradeModal from '../../components/VendorUpgradeModal';
@@ -68,7 +68,7 @@ export default function ClientTryon() {
 
   const [genError, setGenError] = useState(null);
   const [tryonState, setTryonState] = useState('initial'); // 'initial', 'generating', 'generated'
-  const [progress, setProgress] = useState(0);
+  const [, setProgress] = useState(0);
   const [resultImageUrl, setResultImageUrl] = useState(null);
   
   const [activeSelfieId, setActiveSelfieId] = useState(null);
@@ -78,7 +78,7 @@ export default function ClientTryon() {
 
   const [isDragging, setIsDragging] = useState(false);
 
-  const [authToken, setAuthToken] = useState(
+  const [authToken] = useState(
     localStorage.getItem('vendor_token') || null
   );
 
@@ -90,12 +90,7 @@ export default function ClientTryon() {
     setTryonState('initial');
   };
 
-  const getHeaders = () => {
-    return {
-      'Content-Type': 'application/json',
-      ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
-    };
-  };
+
 
 
   useEffect(() => {

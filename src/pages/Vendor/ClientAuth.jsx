@@ -1,14 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { API_URL } from '../../config';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Sparkles, ArrowRight, Store, Lock, Mail, User, Eye, EyeOff, ChevronLeft } from 'lucide-react';
+import { ArrowRight, Lock, Mail, Eye, EyeOff, ChevronLeft } from 'lucide-react';
 import { getVendorToken, safeReturnPath, loginFailureMessage, LOGIN_UNAVAILABLE } from '../../utils/auth';
 import { userFacingError } from '../../utils/generationRecovery';
 
 export default function ClientAuth() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [isLogin, setIsLogin] = useState(location.state?.isLogin ?? true);
   const [showPassword, setShowPassword] = useState(false);
   
   // Form fields

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { API_URL } from '../../config';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { Upload, Camera, X, Shirt, Eye, Palette, RefreshCw } from 'lucide-react';
 import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
 import { ResultReveal, Lightbox, BottomSheet as LookSheet } from '../../components/ui/motionKit';
@@ -15,7 +15,7 @@ import { createPhotoDock, SHARED_RETENTION_MS, SHARED_GARMENT_LIMIT } from '../.
 import { getVendorToken, clearVendorSession, authProblem, homePath } from '../../utils/auth';
 import { BrandLoader } from '../../components/RouteLoading';
 import { categoryLabel } from '../../utils/categories';
-import AppBar, { BarButton } from '../../components/ui/AppBar';
+import AppBar, { } from '../../components/ui/AppBar';
 import { B2B_LINKS } from '../../components/ui/b2bLinks';
 import { useIsTouchDevice } from '../../utils/device';
 import HowItWorks from '../../components/ui/HowItWorks';
@@ -133,7 +133,7 @@ export default function VendorTryon() {
   const [loadedFor, setLoadedFor] = useState(null);
   const [sourceGeneration, setSourceGeneration] = useState(null);
 
-  const [selectedFile, setSelectedFile] = useState(null);
+  const [, setSelectedFile] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
   
   const [tryonState, setTryonState] = useState('initial'); // 'initial', 'generating', 'generated'
@@ -826,13 +826,6 @@ export default function VendorTryon() {
       setTryonState('initial');
       setActionError(userFacingMessage(err));
     }
-  };
-
-  // Merchants and B2B clients both use this page; "back" and "home" used to mean the B2B
-  // catalogue for everyone, so a merchant from the workspace gallery landed on the B2B portal.
-  const handleBack = () => {
-    if (window.history.state?.idx > 0) navigate(-1);
-    else navigate(homePath());
   };
 
   // The choices' small pictures are fetched as soon as there is a result, so the phone sheet

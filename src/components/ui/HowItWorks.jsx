@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CircleHelp, Check } from 'lucide-react';
 import Dialog from './Dialog';
 import HELP from '../../help/howItWorks';

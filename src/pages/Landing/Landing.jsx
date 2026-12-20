@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Sparkles, CheckCircle2, CameraOff, Clock, LayoutGrid, Zap, ShieldCheck, User, Menu, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, CameraOff, Clock, LayoutGrid, Zap, ShieldCheck, User } from 'lucide-react';
 import { setGuestMode } from '../../utils/auth';
 
 export default function Landing() {
-  const [showGuestModal, setShowGuestModal] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -17,8 +16,8 @@ export default function Landing() {
 
   const marqueeImages = [
     "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=500&h=500&q=80",
-    "https://i.pinimg.com/1200x/e1/41/3a/e1413aef6cfdc4be616501fa1ae06e29.jpg",
-    "https://i.pinimg.com/1200x/ef/1f/4f/ef1f4fa37753149f3b0046b70ba5da83.jpg",
+    "https://i.pinimg.com/736x/e1/41/3a/e1413aef6cfdc4be616501fa1ae06e29.jpg",
+    "https://i.pinimg.com/736x/ef/1f/4f/ef1f4fa37753149f3b0046b70ba5da83.jpg",
     "https://i.pinimg.com/736x/ef/9f/fd/ef9ffd17b941412d4a5044f4d5b9c1aa.jpg",
     "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=500&h=500&q=80",
     "https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=500&h=500&q=80",

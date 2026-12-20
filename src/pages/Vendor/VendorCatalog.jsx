@@ -1,5 +1,5 @@
 import TypeFilter from '../../components/ui/TypeFilter';
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../../config';

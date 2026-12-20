@@ -47,7 +47,7 @@ export function resolveBackTarget({
     }
   };
 
-  let returnUrl = null;
+  let returnUrl;
   try {
     returnUrl = new URLSearchParams(search).get('returnUrl');
   } catch {

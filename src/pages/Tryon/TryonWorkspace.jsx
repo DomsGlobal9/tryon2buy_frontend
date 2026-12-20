@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
+import { useState, useEffect, useRef, Suspense, lazy } from 'react';
 const SilkCanvas = lazy(() => import('../../components/ui/SilkCanvas'));
 import { thumb } from '../../utils/thumb';
 import { API_URL } from '../../config';
 import { Upload, Check, RefreshCw, X, Camera } from 'lucide-react';
 import { newClientRequestId, recoverGeneration, userFacingMessage, userFacingError } from '../../utils/generationRecovery';
-import { toUploadableJpeg, uploadSelfie, shrinkPicked, smallPreview } from '../../utils/imageUpload';
+import { toUploadableJpeg, uploadSelfie, smallPreview } from '../../utils/imageUpload';
 
 // Stop holding a socket the network has given up on; the result is then collected by polling.
 const GENERATION_REQUEST_TIMEOUT_MS = 120000;
@@ -37,11 +37,6 @@ import HowItWorks from '../../components/ui/HowItWorks';
  */
 
 // Step 1 assets (catalogue thumbnails -- the same images their fallbacks already used)
-const imgSaree = "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=120&h=120&q=80";
-const imgKurti = "https://images.unsplash.com/photo-1608748010899-18f300247112?auto=format&fit=crop&w=120&h=120&q=80";
-const imgLehenga = "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=120&h=120&q=80";
-const imgBlouse = "https://images.unsplash.com/photo-1621184455862-c163dfb30e0f?auto=format&fit=crop&w=120&h=120&q=80";
-const imgDress = "https://images.unsplash.com/photo-1595959183075-c1d09e7e951c?auto=format&fit=crop&w=120&h=120&q=80";
 
 // Models -- the first two real saree default models, which DEFAULT_MODELS_BY_CATEGORY uses.
 // Only reached as fallbacks, but one of them is the human image a generation falls back to,
@@ -53,89 +48,12 @@ const imgModelHeritageCourt = "https://gsriztjnocjwgqkaxhhz.supabase.co/storage/
 const imgSilhouetteIcon = imgModelClassicStudio;
 
 // A draped saree result, for the two places that showed a localhost one.
-const imgDrapedSaree = "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&h=800&q=80";
 
-// Backdrops (the same images their fallbacks already used)
-const imgBackdropClassic = "https://images.unsplash.com/photo-1518156677180-95a2893f3e9f?auto=format&fit=crop&w=150&h=150&q=80";
-const imgBackdropHeritage = "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=150&h=150&q=80";
 
 // Samples moved to SampleWorkspaceModal.jsx
 
 // Fallbacks for Unsplash
 const FALLBACK_SAREE_ICON = "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=120&h=120&q=80";
-const FALLBACK_KURTI_ICON = "https://images.unsplash.com/photo-1608748010899-18f300247112?auto=format&fit=crop&w=120&h=120&q=80";
-const FALLBACK_LEHENGA_ICON = "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=120&h=120&q=80";
-const FALLBACK_BLOUSE_ICON = "https://images.unsplash.com/photo-1621184455862-c163dfb30e0f?auto=format&fit=crop&w=120&h=120&q=80";
-const FALLBACK_DRESS_ICON = "https://images.unsplash.com/photo-1595959183075-c1d09e7e951c?auto=format&fit=crop&w=120&h=120&q=80";
-
-const FALLBACK_SAMPLE_1 = "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=400&q=80";
-const FALLBACK_SAMPLE_2 = "https://images.unsplash.com/photo-1608748010899-18f300247112?auto=format&fit=crop&w=400&q=80";
-const FALLBACK_SAMPLE_3 = "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=400&q=80";
-
-// Personal user photo shortcuts (without garment flow)
-const FALLBACK_USER_1 = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80";
-const FALLBACK_USER_2 = "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80";
-const FALLBACK_USER_3 = "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80";
-
-// Draped Models map for results
-const DRAPED_RESULT_MAP = {
-  "SAREE": {
-    "Classic Studio": imgDrapedSaree,
-    "Heritage Court": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&h=800&q=80"
-  },
-  "KURTI": {
-    "Classic Studio": "https://images.unsplash.com/photo-1608748010899-18f300247112?auto=format&fit=crop&w=600&h=800&q=80",
-    "Heritage Court": "https://images.unsplash.com/photo-1583391733958-d25e07fac200?auto=format&fit=crop&w=600&h=800&q=80"
-  },
-  "LEHENGA": {
-    "Classic Studio": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=600&h=800&q=80",
-    "Heritage Court": "https://images.unsplash.com/photo-1595959183075-c1d09e7e951c?auto=format&fit=crop&w=600&h=800&q=80"
-  },
-  "BLOUSE": {
-    "Classic Studio": "https://images.unsplash.com/photo-1621184455862-c163dfb30e0f?auto=format&fit=crop&w=600&h=800&q=80",
-    "Heritage Court": "https://images.unsplash.com/photo-1597983073492-ae23722e6db4?auto=format&fit=crop&w=600&h=800&q=80"
-  },
-  "DRESS": {
-    "Classic Studio": "https://images.unsplash.com/photo-1595959183075-c1d09e7e951c?auto=format&fit=crop&w=600&h=800&q=80",
-    "Heritage Court": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=600&h=800&q=80"
-  }
-};
-
-// Catalog dresses data for "Without Garment" Step 2
-const CATALOG_DRESSES = {
-  "SAREE": [
-    { id: "s1", name: "Banarasi Silk Saree", img: imgSaree, fallback: FALLBACK_SAREE_ICON, draped: imgDrapedSaree },
-    { id: "s2", name: "Kanjeevaram Gold Saree", img: FALLBACK_SAMPLE_1, fallback: FALLBACK_SAMPLE_1, draped: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&h=800&q=80" },
-    { id: "s3", name: "Brocade Royal Saree", img: FALLBACK_SAREE_ICON, fallback: FALLBACK_SAREE_ICON, draped: "https://images.unsplash.com/photo-1583391733958-d25e07fac200?auto=format&fit=crop&w=600&h=800&q=80" }
-  ],
-  "KURTI": [
-    { id: "k1", name: "Cotton Chikankari Kurti", img: imgKurti, fallback: FALLBACK_KURTI_ICON, draped: "https://images.unsplash.com/photo-1608748010899-18f300247112?auto=format&fit=crop&w=600&h=800&q=80" },
-    { id: "k2", name: "Indigo Blockprint Kurti", img: FALLBACK_SAMPLE_2, fallback: FALLBACK_SAMPLE_2, draped: "https://images.unsplash.com/photo-1583391733958-d25e07fac200?auto=format&fit=crop&w=600&h=800&q=80" }
-  ],
-  "LEHENGA": [
-    { id: "l1", name: "Velvet Bridal Lehenga", img: imgLehenga, fallback: FALLBACK_LEHENGA_ICON, draped: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=600&h=800&q=80" },
-    { id: "l2", name: "Pastel Organza Lehenga", img: FALLBACK_SAMPLE_3, fallback: FALLBACK_SAMPLE_3, draped: "https://images.unsplash.com/photo-1595959183075-c1d09e7e951c?auto=format&fit=crop&w=600&h=800&q=80" }
-  ],
-  "BLOUSE": [
-    { id: "b1", name: "Chanderi Silk Blouse", img: imgBlouse, fallback: FALLBACK_BLOUSE_ICON, draped: "https://images.unsplash.com/photo-1621184455862-c163dfb30e0f?auto=format&fit=crop&w=600&h=800&q=80" }
-  ],
-  "DRESS": [
-    { id: "d1", name: "Floral Georgette Dress", img: imgDress, fallback: FALLBACK_DRESS_ICON, draped: "https://images.unsplash.com/photo-1595959183075-c1d09e7e951c?auto=format&fit=crop&w=600&h=800&q=80" }
-  ]
-};
-
-const BLOUSE_COLORS = [
-  { id: 1, hex: "#3d0a11", name: "Burgundy Velvet" },
-  { id: 2, hex: "#d4af37", name: "Tuscan Gold" },
-  { id: 3, hex: "#1a1410", name: "Midnight Black" },
-  { id: 4, hex: "#2d3e40", name: "Deep Teal" },
-  { id: 5, hex: "#e2d2b3", name: "Vanilla Linen" }
-];
-
-const BACKDROPS = [
-  { id: 1, image: imgBackdropClassic, fallback: "https://images.unsplash.com/photo-1518156677180-95a2893f3e9f?auto=format&fit=crop&w=150&h=150&q=80", name: "Classic Studio" },
-  { id: 2, image: imgBackdropHeritage, fallback: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=150&h=150&q=80", name: "Heritage Court" }
-];
 
 const DEFAULT_MODELS_BY_CATEGORY = {
   "SAREE": [
@@ -202,7 +120,7 @@ const DEFAULT_MODELS_BY_CATEGORY = {
   ]
 };
 
-export default function TryonWorkspace({ onExit }) {
+export default function TryonWorkspace() {
   const navigate = useNavigate();
   const isTouch = useIsTouchDevice();
   const getHeaders = () => {
@@ -232,15 +150,11 @@ export default function TryonWorkspace({ onExit }) {
     }
   };
 
-  // Workspace Mode ('with_garment' is now default since 'with_catalog' is disabled)
-  const [workspaceMode, setWorkspaceMode] = useState('with_garment');
 
   // Workspace configuration states
   const [category, setCategory] = useState("SAREE");
 
   // Selection references for BOTH flows
-  const [selectedImage, setSelectedImage] = useState(null); // portrait image for without_garment
-  const [selectedFile, setSelectedFile] = useState(null); // portrait file for without_garment
   const [garmentUploads, setGarmentUploads] = useState({}); // multi-slot state for with_garment
   const [selectedDupattaStyle, setSelectedDupattaStyle] = useState(null);
   const [currentGenerationId, setCurrentGenerationId] = useState(null);
@@ -248,22 +162,16 @@ export default function TryonWorkspace({ onExit }) {
   const [isSaved, setIsSaved] = useState(false);
 
   const [selectedModel, setSelectedModel] = useState(null); // model selection
-  const [selectedCatalogDress, setSelectedCatalogDress] = useState(null); // catalog dress selection
 
   // Dynamic Data
   const [defaultModels, setDefaultModels] = useState([]);
-  const [catalogDressesData, setCatalogDressesData] = useState({});
   const [resultImageUrl, setResultImageUrl] = useState(null);
   const [showGuestSaveModal, setShowGuestSaveModal] = useState(false);
 
   // Try-on generation state ('initial', 'generating', 'generated')
   const [tryonState, setTryonState] = useState('initial');
   const [progress, setProgress] = useState(0);
-  const [progressStage, setProgressStage] = useState(0);
 
-  // Two-Step Flow State
-  const [isPersonalizing, setIsPersonalizing] = useState(false);
-  const [phase1Result, setPhase1Result] = useState(null);
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showSampleModal, setShowSampleModal] = useState(false);
@@ -294,11 +202,7 @@ export default function TryonWorkspace({ onExit }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Customization states
-  const [selectedBlouse, setSelectedBlouse] = useState(BLOUSE_COLORS[0]);
-  const [selectedBackdrop, setSelectedBackdrop] = useState(BACKDROPS[0]);
 
-  const fileInputRef = useRef(null);
   const previewRef = useRef(null);
   const isMountedRef = useRef(true);
   useEffect(() => {
@@ -317,8 +221,6 @@ export default function TryonWorkspace({ onExit }) {
       setSelectedModel(localModels[0].name);
     }
   }, [category]);
-
-
 
   const getUploadSlots = (cat) => {
     if (cat === "SAREE") {
@@ -411,33 +313,10 @@ export default function TryonWorkspace({ onExit }) {
     });
   };
 
-  // The model photo, made small when picked (see shrinkPicked); the old preview is let go.
-  const acceptHumanFile = async (picked) => {
-    const file = await shrinkPicked(picked);
-    const url = URL.createObjectURL(file);
-    setSelectedImage(prev => {
-      if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
-      return url;
-    });
-    setSelectedFile(file);
-  };
-
-  const handleFileChange = (e) => {
-    if (e.target.files && e.target.files[0]) acceptHumanFile(e.target.files[0]);
-  };
-
-  const handleHumanDrop = (e) => {
-    e.preventDefault();
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) acceptHumanFile(e.dataTransfer.files[0]);
-  };
-
   const handleDragOver = (e) => {
     e.preventDefault();
   };
 
-  const triggerFileBrowser = () => {
-    fileInputRef.current?.click();
-  };
 
   const startGeneration = async () => {
     if (!isGarmentUploadValid() || !selectedModel) return;
@@ -450,12 +329,11 @@ export default function TryonWorkspace({ onExit }) {
     }
     setGenError(''); setTryonState('generating');
     setIsSaved(false);
-    setProgress(0); setProgressStage(0);
+    setProgress(0);
     const interval = setInterval(() => {
       setProgress((prev) => {
         const next = prev + Math.floor(Math.random() * 8) + 2;
         const bounded = next > 95 ? 95 : next;
-        if (bounded < 35) setProgressStage(0); else if (bounded < 70) setProgressStage(1); else setProgressStage(2);
         return bounded;
       });
     }, 300);

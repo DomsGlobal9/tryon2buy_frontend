@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { API_URL } from '../config';
 import { useEscape } from '../utils/useEscape';
 import { User, Building2, Briefcase, Phone, Save, Loader2, CheckCircle2, Mail, X, Info } from 'lucide-react';

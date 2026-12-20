@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 
 /** A full-page problem a visitor can act on: what happened, and a way out. Calm, not alarming. */

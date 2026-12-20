@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
 // Every page except the home page loads on demand: the whole app used to be one 1.1 MB file,
 // downloaded in full before a phone could show anything.
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
@@ -93,7 +93,7 @@ export default function App() {
           <Route path="/client-login" element={<ClientAuth />} />
 
           {/* Vendor Protected Interface */}
-          <Route path="/workspace" element={<VendorRoute allowGuest><TryonWorkspace onExit={() => window.location.href = '/'} /></VendorRoute>} />
+          <Route path="/workspace" element={<VendorRoute allowGuest><TryonWorkspace /></VendorRoute>} />
           <Route path="/gallery" element={<VendorRoute><VendorGallery /></VendorRoute>} />
           <Route path="/vendor/catalog" element={<VendorRoute b2bOnly><VendorCatalog /></VendorRoute>} />
           <Route path="/vendor/upload" element={<VendorRoute b2bOnly><VendorUpload /></VendorRoute>} />

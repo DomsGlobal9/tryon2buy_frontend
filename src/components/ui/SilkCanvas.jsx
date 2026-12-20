@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /**
  * A slow, folding silk sheen drawn by a tiny WebGL shader: shown behind the Studio stage while a

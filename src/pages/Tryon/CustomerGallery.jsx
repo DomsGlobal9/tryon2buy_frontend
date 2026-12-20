@@ -1,6 +1,6 @@
 import { RiseIn, Lightbox } from '../../components/ui/motionKit';
 import TypeFilter from '../../components/ui/TypeFilter';
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { API_URL } from '../../config';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Copy, Check, Eye } from 'lucide-react';

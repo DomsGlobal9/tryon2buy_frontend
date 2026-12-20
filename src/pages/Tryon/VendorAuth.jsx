@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { API_URL } from '../../config';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Sparkles, ArrowRight, Store, Lock, Mail, User, Eye, EyeOff, ChevronLeft } from 'lucide-react';
+import { ArrowRight, Store, Lock, Mail, User, Eye, EyeOff, ChevronLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getVendorToken, clearGuestMode, safeReturnPath, loginFailureMessage, LOGIN_UNAVAILABLE } from '../../utils/auth';
 import { userFacingError } from '../../utils/generationRecovery';

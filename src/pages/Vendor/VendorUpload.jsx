@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { thumb } from '../../utils/thumb';
 import { Upload, Check, Camera, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -67,10 +67,6 @@ const VendorUpload = () => {
   const [generationId, setGenerationId] = useState(null);
   const [resultImage, setResultImage] = useState(null);
 
-  useEffect(() => {
-    fetchAllowedCategories();
-  }, []);
-
   const handleLogout = () => {
     localStorage.removeItem('vendor_token');
     localStorage.removeItem('vendor_data');
@@ -96,6 +92,10 @@ const VendorUpload = () => {
       console.error('Failed to fetch profile', err);
     }
   };
+  useEffect(() => {
+    fetchAllowedCategories();
+  }, []);
+
 
   const sendToLogin = () => {
     expireVendorSession();
@@ -178,7 +178,7 @@ const VendorUpload = () => {
     setError(null);
 
     // Build garment image payload
-    let garmentPayload = '';
+    let garmentPayload;
     if (category === 'SAREE') {
       // Saree alone stays a plain link; with any extra box (pallu, border, blouse) it is the
       // same { box: link } object the other garments send.
