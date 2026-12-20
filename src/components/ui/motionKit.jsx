@@ -95,7 +95,7 @@ export function Lightbox({ open, layoutId, src, alt = 'Full size', onClose, acti
 }
 
 /**
- * The try-on result arriving: it sharpens out of a blur while a soft light wipes down it.
+ * The try-on result arriving: it sharpens out of a blur and fades in (no light sweep: the owner asked for no glow, 20 Dec).
  * Plays only once the picture has actually downloaded (a 2K result can take a few seconds);
  * until then the previous picture stays on screen, softened, with a quiet "Loading" line, so
  * the stage is never an empty box.
@@ -115,11 +115,6 @@ export function ResultReveal({ src, alt, className = '', dim = false }) {
         animate={ready ? { opacity: dim ? 0.35 : 1, filter: 'blur(0px)', scale: 1 } : { opacity: 0, filter: 'blur(18px)', scale: 1.04 }}
         transition={{ duration: 0.9, ease: EASE }}
         className={`relative ${className}`} />
-      {ready && shown !== src && (
-        <motion.span key={`${src}-wipe`} aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 h-1/3 bg-gradient-to-b from-transparent via-white/45 to-transparent"
-          initial={{ top: '-35%' }} animate={{ top: '110%' }} transition={{ duration: 1.1, ease: EASE, delay: 0.1 }} />
-      )}
       {!ready && (
         <span className="absolute inset-x-0 bottom-4 text-center text-[12.5px] text-ink/70" role="status">Loading the picture</span>
       )}

@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef, Suspense, lazy } from 'react';
-const SilkCanvas = lazy(() => import('../../components/ui/SilkCanvas'));
+import { useState, useEffect, useRef } from 'react';
 import { thumb } from '../../utils/thumb';
 import { API_URL } from '../../config';
 import { Upload, Check, RefreshCw, X, Camera } from 'lucide-react';
@@ -737,8 +736,7 @@ export default function TryonWorkspace() {
               )}
               {tryonState === 'generating' && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                  <div className="absolute inset-0 opacity-80"><Suspense fallback={null}><SilkCanvas /></Suspense></div>
-                  <div className="absolute inset-0 bg-white/25" />
+                  <div className="absolute inset-0 bg-white/40" />
                   <SafeLottie src={LOTTIE_GENERATING} size={180} />
                   <div className="relative w-48 h-1 rounded-full bg-white/70 overflow-hidden"><div className="h-full bg-ink transition-all duration-500" style={{ width: `${Math.max(4, progress)}%` }} /></div>
                   <span className="relative text-[13px] text-ink font-medium">Fitting the outfit, about 30 seconds</span>
