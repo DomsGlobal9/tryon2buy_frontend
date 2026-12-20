@@ -60,7 +60,7 @@ export default function PoseGuideLink({ className = '' }) {
         <p className="-mt-1 text-[13px]">The closer you stand like this, the truer the try-on looks.</p>
         <div className="mt-4 grid grid-cols-[112px_1fr] sm:grid-cols-[128px_1fr] gap-4 items-start" data-pose-guide-do>
           <div className="relative">
-            <img src={IMG + 'pose-good.jpg'} alt="A woman standing straight, full length, facing the camera" width="128" height="171" loading="lazy"
+            <img src={IMG + 'pose-good.jpg'} alt="A woman standing straight, full length, facing the camera" width="128" height="171" decoding="async"
               className="w-full aspect-[3/4] rounded-lg object-cover object-top bg-soft" />
             <span className="absolute left-1.5 top-1.5 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#2f6b3a]">Like this</span>
           </div>
@@ -80,7 +80,7 @@ export default function PoseGuideLink({ className = '' }) {
         <ul className="grid grid-cols-4 gap-2" data-pose-guide-avoid>
           {AVOID.map((a) => (
             <li key={a.img}>
-              <img src={IMG + a.img} alt="" width="120" height="120" loading="lazy" className="w-full aspect-square rounded-lg object-cover bg-soft ring-1 ring-accent-dark/30" />
+              <img src={IMG + a.img} alt="" width="120" height="120" decoding="async" className="w-full aspect-square rounded-lg object-cover bg-soft ring-1 ring-accent-dark/30" />
               <p className="mt-1 text-[11.5px] leading-tight">{a.text}</p>
             </li>
           ))}
