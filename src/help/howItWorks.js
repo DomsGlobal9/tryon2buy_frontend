@@ -9,8 +9,8 @@ export default {
     summary: 'Put your garment on a model in about 30 seconds, then keep the look in your Gallery.',
     steps: [
       { b: 'Pick the outfit type at the top.', t: 'Saree, Lehenga, Anarkali, Kurti or Sharara. The photo boxes change to match.' },
-      { b: 'Add the garment photos.', t: 'A flat-lay or mannequin photo, one part in each box. Use sample photos to try it first.' },
-      { b: 'Choose a model.', t: 'For a lehenga, also choose how the dupatta is worn.' },
+      { b: 'Add the garment photos.', t: 'A flat-lay or mannequin photo, one part in each box. Use sample photos to try it first. How to photograph shows what a good photo looks like.' },
+      { b: 'Choose a model.', t: 'The tape shows the size each one wears, XS to XXL. For a lehenga, also choose how the dupatta is worn.' },
       { b: 'Press Generate try-on.', t: 'The ticks above the button show what is still missing.' },
       { b: 'Press Save to gallery', t: 'to keep the look. Generate again makes a new one with the same photos.' },
     ],
@@ -18,6 +18,7 @@ export default {
       'Clear, flat, well-lit garment photos give the best result.',
       'A look is only kept after Save to gallery.',
       'On a phone, the Camera button sits inside each photo box.',
+      'The eye on the finished picture opens it full size, to zoom in on the drape.',
     ],
   },
 
@@ -70,7 +71,7 @@ export default {
     summary: 'Turn the garment\'s photos into a model photo for your catalog.',
     steps: [
       { b: 'Pick the outfit type.', t: 'The photo boxes change to match its parts.' },
-      { b: 'Add a photo in each box.', t: 'Flat-lay or mannequin photos work best.' },
+      { b: 'Add a photo in each box.', t: 'Flat-lay or mannequin photos work best. How to photograph shows how.' },
       { b: 'Press Make model photo.', t: 'It takes about 30 seconds and uses one credit.' },
       { b: 'Save to catalog', t: 'to keep it, or Discard to try again.' },
     ],
@@ -116,7 +117,7 @@ export default {
     title: 'How trying it on works',
     summary: 'See yourself in this outfit, using one photo of you.',
     steps: [
-      { b: 'Add your photo.', t: 'A full-length photo, standing straight in good light.' },
+      { b: 'Add your photo.', t: 'A full-length photo, standing straight in good light. How to pose shows the way.' },
       { b: 'Press See myself in this.', t: 'It takes about 30 seconds.' },
       { b: 'Change the look', t: 'with Background, Sleeves or Neck: tap an option, then Apply.' },
       { b: 'Try again', t: 'makes a fresh look with the same photo.' },
