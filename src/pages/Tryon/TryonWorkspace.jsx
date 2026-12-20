@@ -630,14 +630,25 @@ export default function TryonWorkspace() {
             <h3 className="px-5 text-[13px] font-semibold mb-2.5">Model</h3>
             {/* A tailor's tape: the women stand above the size each one wears, XS to XXL. It scrolls
                 sideways (the sidebar is too narrow for eight) and the picked one slides to the middle. */}
-            <div ref={tapeRef} className="relative flex gap-[3px] overflow-x-auto no-scrollbar snap-x snap-mandatory px-5 scroll-px-5" role="radiogroup" aria-label="Model">
+            <div ref={tapeRef} className="relative flex gap-[3px] overflow-x-auto no-scrollbar snap-x snap-mandatory px-5 scroll-px-5" role="radiogroup" aria-label="Model"
+              onKeyDown={(e) => {
+                // A choice group moves with the arrow keys: pick the next or previous woman and follow her.
+                const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+                if (!step || !models.length) return;
+                e.preventDefault();
+                const i = models.findIndex((m) => m.name === selectedModel);
+                const next = models[(i + step + models.length) % models.length];
+                setSelectedModel(next.name); setResultImageUrl(null); setTryonState('initial');
+                requestAnimationFrame(() => tapeRef.current?.querySelector(`[data-model="${next.name}"]`)?.focus({ preventScroll: true }));
+              }}>
               {models.map((model) => {
                 const on = selectedModel === model.name;
                 return (
                   <button key={model.name} type="button" role="radio" aria-checked={on} data-model={model.name}
                     aria-label={model.size ? `${model.name}, size ${model.size}` : model.name}
                     onClick={() => { setSelectedModel(model.name); setResultImageUrl(null); setTryonState('initial'); }}
-                    className="group shrink-0 w-[74px] snap-start text-center">
+                    tabIndex={on ? 0 : -1}
+                    className="group shrink-0 w-[74px] snap-start text-center rounded-t-lg outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2">
                     <img src={thumb(model.img, 320)} alt="" onError={(e) => { e.target.style.visibility = 'hidden'; }}
                       className={`block w-full h-[150px] object-cover object-top rounded-t-lg bg-[#e9dfd3] transition-[opacity,filter] duration-200 ${on ? '' : 'opacity-60 saturate-[.8] group-hover:opacity-100 group-hover:saturate-100'}`} />
                     <span className={`tape-tick block pt-2 pb-1.5 ${on ? 'bg-ink text-white tape-tick-on' : 'bg-[#efe7d9] text-ink'}`}>
