@@ -136,6 +136,22 @@ export default function TryonWorkspace() {
 
   const [selectedModel, setSelectedModel] = useState(null); // model selection
   const tapeRef = useRef(null);
+  // Which part of the tape is in view, as fractions of its full width: drives the size ruler's
+  // window and the edge fades that say there is more to either side.
+  const [tapeView, setTapeView] = useState({ start: 0, end: 1 });
+  const readTape = () => {
+    const t = tapeRef.current;
+    if (!t || !t.scrollWidth) return;
+    const start = t.scrollLeft / t.scrollWidth, end = (t.scrollLeft + t.clientWidth) / t.scrollWidth;
+    setTapeView((v) => (Math.abs(v.start - start) < 0.004 && Math.abs(v.end - end) < 0.004 ? v : { start, end }));
+  };
+  useEffect(() => {
+    const t = tapeRef.current;
+    if (!t || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => readTape());
+    ro.observe(t);
+    return () => ro.disconnect();
+  }, []);
   // Slide the tape (not the page) so the picked woman sits in the middle -- also after a new
   // outfit type, when the first one is picked again.
   useEffect(() => {
@@ -571,10 +587,10 @@ export default function TryonWorkspace() {
         </>}
       />
 
-      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto overscroll-y-contain md:overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto overscroll-y-contain md:overflow-hidden no-scrollbar">
         {/* Settings */}
-        <aside className="md:w-[380px] shrink-0 bg-white md:border-r border-line md:flex md:flex-col md:min-h-0">
-          <div className="md:flex-1 md:min-h-0 md:overflow-y-auto">
+        <aside className="md:w-[380px] lg:w-[440px] xl:w-[520px] 2xl:w-[640px] shrink-0 bg-white md:border-r border-line md:flex md:flex-col md:min-h-0">
+          <div className="md:flex-1 md:min-h-0 md:overflow-y-auto no-scrollbar">
           <section className="px-5 py-4 border-b border-line">
             <h3 className="text-[13px] font-semibold mb-2.5">Outfit type</h3>
             <div className="grid grid-cols-5 rounded-lg border border-line overflow-hidden">
@@ -592,7 +608,7 @@ export default function TryonWorkspace() {
               <h3 className="text-[13px] font-semibold">Garment photos</h3>
               <button type="button" onClick={() => setShowSampleModal(true)} className="relative tap-target text-[12.5px] text-accent font-medium hover:underline underline-offset-2">Use sample photos</button>
             </div>
-            <div className={`grid gap-2.5 ${activeSlots.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <div className={`grid gap-2.5 ${activeSlots.length === 3 ? 'grid-cols-3' : activeSlots.length === 4 ? 'grid-cols-2 xl:grid-cols-4' : 'grid-cols-2'}`}>
               {activeSlots.map(renderSlot)}
             </div>
             <p className="text-[12px] text-muted mt-2.5 leading-relaxed">
@@ -627,10 +643,44 @@ export default function TryonWorkspace() {
           )}
 
           <section className="py-4 md:pb-6">
-            <h3 className="px-5 text-[13px] font-semibold mb-2.5">Model</h3>
+            <div className="px-5 flex items-baseline justify-between gap-3 mb-2">
+              <h3 className="text-[13px] font-semibold">Model</h3>
+              {models.some((m) => m.size) && (
+                <span className="text-[12px] text-muted">{models.length} women, sizes {models[0].size} to {models[models.length - 1].size}</span>
+              )}
+            </div>
+            {/* The size ruler: every size at a glance, the part of the tape in view boxed, the picked
+                size dark. Tapping a size jumps to the first woman who wears it. */}
+            {models.some((m) => m.size) && (() => {
+              const picked = models.find((m) => m.name === selectedModel)?.size;
+              const sizes = [...new Set(models.map((m) => m.size))];
+              const at = (size) => {
+                const idx = models.map((m, i) => (m.size === size ? i : -1)).filter((i) => i >= 0);
+                return ((idx[0] + idx[idx.length - 1]) / 2 + 0.5) / models.length;
+              };
+              return (
+                <div className="mx-5 mb-2.5 relative h-8" aria-label="Sizes">
+                  <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-line" />
+                  <span aria-hidden="true" className="absolute top-0.5 bottom-0.5 rounded-md border border-ink/25 bg-ink/[.04] transition-[left,width] duration-200"
+                    style={{ left: `${tapeView.start * 100}%`, width: `${(tapeView.end - tapeView.start) * 100}%` }} />
+                  {sizes.map((size) => {
+                    const on = size === picked;
+                    return (
+                      <button key={size} type="button" tabIndex={-1}
+                        onClick={() => { const m = models.find((x) => x.size === size); if (m) { setSelectedModel(m.name); setResultImageUrl(null); setTryonState('initial'); } }}
+                        className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-6 min-w-7 px-1.5 rounded-full text-[11.5px] font-semibold transition-colors ${on ? 'bg-ink text-white' : 'bg-white text-muted hover:text-ink'}`}
+                        style={{ left: `${at(size) * 100}%` }} aria-label={`Size ${size}`}>
+                        {size}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
             {/* A tailor's tape: the women stand above the size each one wears, XS to XXL. It scrolls
                 sideways (the sidebar is too narrow for eight) and the picked one slides to the middle. */}
-            <div ref={tapeRef} className="relative flex gap-[3px] overflow-x-auto no-scrollbar snap-x snap-mandatory px-5 scroll-px-5" role="radiogroup" aria-label="Model"
+            <div className="relative">
+            <div ref={tapeRef} onScroll={readTape} className="relative flex gap-[3px] overflow-x-auto no-scrollbar snap-x snap-mandatory px-5 scroll-px-5" role="radiogroup" aria-label="Model"
               onKeyDown={(e) => {
                 // A choice group moves with the arrow keys: pick the next or previous woman and follow her.
                 const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -648,7 +698,7 @@ export default function TryonWorkspace() {
                     aria-label={model.size ? `${model.name}, size ${model.size}` : model.name}
                     onClick={() => { setSelectedModel(model.name); setResultImageUrl(null); setTryonState('initial'); }}
                     tabIndex={on ? 0 : -1}
-                    className="group shrink-0 w-[74px] snap-start text-center rounded-t-lg outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2">
+                    className="group shrink-0 w-[74px] 2xl:w-auto 2xl:flex-1 2xl:min-w-[64px] snap-start text-center rounded-t-lg outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2">
                     <img src={thumb(model.img, 320)} alt="" onError={(e) => { e.target.style.visibility = 'hidden'; }}
                       className={`block w-full h-[150px] object-cover object-top rounded-t-lg bg-[#e9dfd3] transition-[opacity,filter] duration-200 ${on ? '' : 'opacity-60 saturate-[.8] group-hover:opacity-100 group-hover:saturate-100'}`} />
                     <span className={`tape-tick block pt-2 pb-1.5 ${on ? 'bg-ink text-white tape-tick-on' : 'bg-[#efe7d9] text-ink'}`}>
@@ -658,6 +708,9 @@ export default function TryonWorkspace() {
                   </button>
                 );
               })}
+            </div>
+              <span aria-hidden="true" className={`pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-white to-transparent transition-opacity ${tapeView.start > 0.01 ? 'opacity-100' : 'opacity-0'}`} />
+              <span aria-hidden="true" className={`pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent transition-opacity ${tapeView.end < 0.99 ? 'opacity-100' : 'opacity-0'}`} />
             </div>
             {(() => {
               const m = models.find((x) => x.name === selectedModel);
