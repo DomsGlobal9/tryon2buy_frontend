@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { thumb } from '../../utils/thumb';
 import { API_URL } from '../../config';
-import { Upload, Check, RefreshCw, X, Camera } from 'lucide-react';
+import { Upload, Check, RefreshCw, X, Camera, Eye } from 'lucide-react';
 import { newClientRequestId, recoverGeneration, userFacingMessage, userFacingError } from '../../utils/generationRecovery';
 import { toUploadableJpeg, uploadSelfie, smallPreview } from '../../utils/imageUpload';
 
@@ -10,7 +10,7 @@ const GENERATION_REQUEST_TIMEOUT_MS = 120000;
 
 import { useNavigate } from 'react-router-dom';
 import SafeLottie, { LOTTIE_GENERATING } from '../../components/ui/SafeLottie';
-import { ResultReveal } from '../../components/ui/motionKit';
+import { ResultReveal, Lightbox } from '../../components/ui/motionKit';
 import VendorLimitModal from '../../components/VendorLimitModal';
 import VendorUpgradeModal from '../../components/VendorUpgradeModal';
 import SampleWorkspaceModal from '../../components/SampleWorkspaceModal';
@@ -167,6 +167,9 @@ export default function TryonWorkspace() {
   // Dynamic Data
   const [defaultModels, setDefaultModels] = useState([]);
   const [resultImageUrl, setResultImageUrl] = useState(null);
+  const [zoomOpen, setZoomOpen] = useState(false); // the finished picture, full size
+  const zoomBtn = useRef(null);
+  const closeZoom = () => { setZoomOpen(false); zoomBtn.current?.focus({ preventScroll: true }); };
   const [showGuestSaveModal, setShowGuestSaveModal] = useState(false);
 
   // Try-on generation state ('initial', 'generating', 'generated')
@@ -729,6 +732,13 @@ export default function TryonWorkspace() {
               {stageImage && tryonState === 'generated' && (
                 <ResultReveal src={stageImage} alt="Try-on result" className="w-full h-full object-cover" />
               )}
+              {/* The eye: the finished picture full size, to zoom in on the drape (as on the shopper page). */}
+              {stageImage && tryonState === 'generated' && (
+                <button type="button" ref={zoomBtn} onClick={() => setZoomOpen(true)} aria-label="View full size" title="View full size"
+                  className="absolute top-2 right-2 z-10 size-10 rounded-full bg-white/90 grid place-items-center shadow-sm text-ink hover:bg-white">
+                  <Eye className="w-5 h-5" />
+                </button>
+              )}
               {stageImage && tryonState !== 'generated' && (
                 <motion.img key={stageImage} src={stageImage} alt="Selected model"
                   initial={{ opacity: 0 }} animate={{ opacity: tryonState === 'generating' ? 0.35 : 1 }} transition={{ duration: 0.4 }}
@@ -754,6 +764,7 @@ export default function TryonWorkspace() {
         </main>
       </div>
 
+      <Lightbox open={zoomOpen} src={stageImage || ''} alt="The try-on result, full size" zoomable onClose={closeZoom} />
       <PhotoGuide open={guideOpen} onClose={closeGuide} category={category} origin={guideOrigin} />
       <VendorLimitModal isOpen={showLimitModal} onClose={() => setShowLimitModal(false)} userType={isGuestMode ? 'guest' : 'vendor'} />
       <VendorUpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} />
