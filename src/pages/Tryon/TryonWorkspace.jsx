@@ -135,6 +135,31 @@ export default function TryonWorkspace() {
 
   const [selectedModel, setSelectedModel] = useState(null); // model selection
   const tapeRef = useRef(null);
+  // Is there more of the left panel below what is in view? Drives the fade at its foot.
+  const panelRef = useRef(null);
+  const [panelMore, setPanelMore] = useState(false);
+  const readPanel = () => {
+    const el = panelRef.current;
+    if (!el) return;
+    const more = el.scrollHeight - el.scrollTop - el.clientHeight > 4;
+    setPanelMore((v) => (v === more ? v : more));
+  };
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    // The box itself (window resizes) and its content (outfit type, photos, lehenga options).
+    const ro = new ResizeObserver(() => readPanel());
+    ro.observe(el);
+    [...el.children].forEach((c) => ro.observe(c));
+    window.addEventListener('resize', readPanel); // a second signal, should the observer be late
+    return () => { ro.disconnect(); window.removeEventListener('resize', readPanel); };
+  }, []);
+  // Sections come and go with the outfit type (the lehenga's dupatta choice), so look again after.
+  useEffect(() => {
+    // A timer, not the next frame: frames pause in a background tab, timers still run.
+    const id = setTimeout(readPanel, 60);
+    return () => clearTimeout(id);
+  }, [category]);
   // Which part of the tape is in view, as fractions of its full width: drives the size ruler's
   // window and the edge fades that say there is more to either side.
   const [tapeView, setTapeView] = useState({ start: 0, end: 1 });
@@ -592,7 +617,11 @@ export default function TryonWorkspace() {
       <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto overscroll-y-contain md:overflow-hidden no-scrollbar">
         {/* Settings */}
         <aside className="md:w-[380px] lg:w-[440px] xl:w-[520px] 2xl:w-[640px] shrink-0 bg-white md:border-r border-line md:flex md:flex-col md:min-h-0">
-          <div className="md:flex-1 md:min-h-0 md:overflow-y-auto no-scrollbar">
+          {/* The panel scrolls with no scroll bar (owner, 20 Dec), so a soft fade at its foot shows
+              there is more below; it goes once the end is reached. Tablets and up only: on a phone
+              the whole page scrolls. */}
+          <div className="relative md:flex-1 md:min-h-0 md:flex md:flex-col">
+          <div ref={panelRef} onScroll={readPanel} className="md:flex-1 md:min-h-0 md:overflow-y-auto no-scrollbar">
           <section className="px-5 py-4 border-b border-line">
             <h3 className="text-[13px] font-semibold mb-2.5">Outfit type</h3>
             <div className="grid grid-cols-5 rounded-lg border border-line overflow-hidden">
@@ -721,6 +750,8 @@ export default function TryonWorkspace() {
               ) : null;
             })()}
           </section>
+          </div>
+            <span aria-hidden="true" className={`hidden md:block pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white via-white/70 to-transparent transition-opacity duration-200 ${panelMore ? 'opacity-100' : 'opacity-0'}`} />
           </div>
           <div className="hidden md:block">{actionPanel}</div>
         </aside>
