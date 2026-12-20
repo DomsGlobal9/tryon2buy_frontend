@@ -538,6 +538,9 @@ export default function TryonWorkspace({ onExit }) {
         }
       }
 
+      // The try-on service is paused (its image provider refused for billing or quota): say so
+      // plainly instead of waiting for a picture that will not come.
+      if (genRes && !transportFailure && genData?.code === 'TRYON_PAUSED') throw userFacingError(genData.error);
       let finalUrl = genData?.result_image_url || null;
       let generationId = genData?.generation_id || null;
       if (!finalUrl) {

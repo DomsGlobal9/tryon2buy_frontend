@@ -9,7 +9,7 @@ import VendorLimitModal from '../../components/VendorLimitModal';
 import VendorUpgradeModal from '../../components/VendorUpgradeModal';
 import ImageHistoryDock from '../../components/ImageHistoryDock';
 import FloatingImageAnimation from '../../components/FloatingImageAnimation';
-import { newClientRequestId, recoverGeneration, userFacingMessage } from '../../utils/generationRecovery';
+import { userFacingError, newClientRequestId, recoverGeneration, userFacingMessage } from '../../utils/generationRecovery';
 import { swipeable } from '../../utils/swipe';
 import { createPhotoDock, SHARED_RETENTION_MS, SHARED_GARMENT_LIMIT } from '../../utils/photoDock';
 import { getVendorToken, clearVendorSession, authProblem, homePath } from '../../utils/auth';
@@ -624,6 +624,7 @@ export default function VendorTryon() {
         setIsChangingBackground(false);
         return;
       }
+      if (data?.code === 'TRYON_PAUSED') throw userFacingError(data.error);
       if (res.status === 401 || res.status === 403) {
         handleAuthError(authProblem(res.status, data));
         setIsChangingBackground(false);
@@ -673,6 +674,7 @@ export default function VendorTryon() {
         setIsModifying(false);
         return;
       }
+      if (result?.code === 'TRYON_PAUSED') throw userFacingError(result.error);
       if (response.status === 401 || response.status === 403) {
         handleAuthError(authProblem(response.status, result));
         setIsModifying(false);
@@ -774,6 +776,9 @@ export default function VendorTryon() {
         }
       }
 
+      // The try-on service is paused (its image provider refused for billing or quota): say so
+      // plainly instead of waiting for a picture that will not come.
+      if (genRes && !transportFailure && genData?.code === 'TRYON_PAUSED') throw userFacingError(genData.error);
       let finalUrl = genData?.result_image_url || null;
 
       if (!finalUrl) {
