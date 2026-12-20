@@ -537,14 +537,25 @@ function TryOnList() {
             );
           })}
           {items.length < LIST_MAX && (
-            <li>
-              <button type="button" onClick={() => setScanning(true)} disabled={adding}
-                className="w-full aspect-[3/4] rounded-2xl border-2 border-dashed border-[#d9cfc0] bg-white/40 flex flex-col items-center justify-center gap-2 text-center px-3 active:bg-white">
-                <span className="w-12 h-12 rounded-full bg-[#1a1410] text-white grid place-items-center">
-                  {adding ? <Loader2 className="w-5 h-5 animate-spin" /> : <ScanLine className="w-5 h-5" />}
+            // Empty: the scan card is the whole first step, across the full width. With pieces it is
+            // one more tile beside them (it used to sit alone in the left half of an empty grid).
+            <li className={items.length === 0 ? 'col-span-2' : ''}>
+              <button type="button" onClick={() => setScanning(true)} disabled={adding} data-scan-card
+                className={`w-full ${items.length === 0 ? 'aspect-[4/3] gap-3 px-8' : 'aspect-[3/4] gap-2 px-3'} rounded-2xl border-2 border-dashed border-[#d9cfc0] bg-white/40 flex flex-col items-center justify-center text-center active:bg-white`}>
+                <span className={`${items.length === 0 ? 'w-16 h-16' : 'w-12 h-12'} rounded-full bg-[#1a1410] text-white grid place-items-center`}>
+                  {adding ? <Loader2 className="w-5 h-5 animate-spin" /> : <ScanLine className={items.length === 0 ? 'w-7 h-7' : 'w-5 h-5'} />}
                 </span>
-                <span className="font-serif text-[18px] leading-tight">Scan next tag</span>
-                <span className={`text-[11px] ${muted}`}>{items.length} of {LIST_MAX} pieces</span>
+                {items.length === 0 ? (
+                  <>
+                    <span className="font-serif text-[24px] leading-tight">Scan your first tag</span>
+                    <span className={`text-[13px] ${muted} max-w-[18em]`}>Point your phone's camera at the QR on the garment's tag.</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="font-serif text-[18px] leading-tight">Scan next tag</span>
+                    <span className={`text-[11px] ${muted}`}>{items.length} of {LIST_MAX} pieces</span>
+                  </>
+                )}
               </button>
             </li>
           )}
@@ -569,7 +580,6 @@ function TryOnList() {
             </div>
           </section>
         )}
-        {items.length === 0 && !adding && <p className={`text-[14px] ${muted} mt-6`}>Your fitting room is empty. Scan the QR on a garment's tag to start.</p>}
 
         <input ref={cameraRef} type="file" accept="image/jpeg,image/png,image/webp" capture onChange={choose} className="hidden" aria-label="Take a photo" />
         <input ref={galleryRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={choose} className="hidden" aria-label="Choose a photo" />
