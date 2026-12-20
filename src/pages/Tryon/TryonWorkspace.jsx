@@ -61,14 +61,26 @@ const FALLBACK_SAREE_ICON = "https://images.unsplash.com/photo-1610030469983-98e
 // so a shop can keep one model through its catalogue. Made in the original studio, pose and
 // framing (tested: 10/10 on the result check). The old four per type stay in storage.
 const MODEL_V2 = "https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/default%20models/v2/";
-const MODEL_NAMES = ["asha", "meera", "lakshmi", "priya", "farah", "kavya", "radha", "ananya"];
+// Ordered by the size each woman wears, so the picker reads as a tailor's tape from XS to XXL.
+const MODEL_NAMES = ["meera", "priya", "ananya", "kavya", "farah", "lakshmi", "asha", "radha"];
+const MODEL_INFO = {
+  meera:   { size: 'XS',  about: 'Early 20s. Petite, about five feet.' },
+  priya:   { size: 'S',   about: 'Late 20s. Tall and slim, deep skin.' },
+  ananya:  { size: 'S',   about: '30s. Slim, short straight hair.' },
+  kavya:   { size: 'M',   about: 'Mid 20s. Average build, medium-brown skin.' },
+  farah:   { size: 'M',   about: '30s. Average build, long wavy hair.' },
+  lakshmi: { size: 'L',   about: '50s. Grey hair, soft build.' },
+  asha:    { size: 'XL',  about: '30s. Curvy, with a defined waist.' },
+  radha:   { size: 'XXL', about: '40s. Plus-size, long braid.' },
+};
 const name = (n) => n.charAt(0).toUpperCase() + n.slice(1);
+const info = (n) => ({ name: name(n), ...MODEL_INFO[n] });
 const DEFAULT_MODELS_BY_CATEGORY = {
-  "SAREE": MODEL_NAMES.map((n) => ({ name: name(n), img: `${MODEL_V2}saree/${n}.jpg` })),
-  "LEHANGA": MODEL_NAMES.map((n) => ({ name: name(n), img: `${MODEL_V2}lehenga/${n}.jpg`, images: { default: `${MODEL_V2}lehenga/${n}.jpg`, style_1: `${MODEL_V2}lehenga/${n}-dupatta.jpg`, style_2: `${MODEL_V2}lehenga/${n}.jpg` } })),
-  "ANARKALI": MODEL_NAMES.map((n) => ({ name: name(n), img: `${MODEL_V2}anarkali/${n}.jpg` })),
-  "KURTHI": MODEL_NAMES.map((n) => ({ name: name(n), img: `${MODEL_V2}kurti/${n}.jpg` })),
-  "SHARARA": MODEL_NAMES.map((n) => ({ name: name(n), img: `${MODEL_V2}sharara/${n}.jpg` })),
+  "SAREE": MODEL_NAMES.map((n) => ({ ...info(n), img: `${MODEL_V2}saree/${n}.jpg` })),
+  "LEHANGA": MODEL_NAMES.map((n) => ({ ...info(n), img: `${MODEL_V2}lehenga/${n}.jpg`, images: { default: `${MODEL_V2}lehenga/${n}.jpg`, style_1: `${MODEL_V2}lehenga/${n}-dupatta.jpg`, style_2: `${MODEL_V2}lehenga/${n}.jpg` } })),
+  "ANARKALI": MODEL_NAMES.map((n) => ({ ...info(n), img: `${MODEL_V2}anarkali/${n}.jpg` })),
+  "KURTHI": MODEL_NAMES.map((n) => ({ ...info(n), img: `${MODEL_V2}kurti/${n}.jpg` })),
+  "SHARARA": MODEL_NAMES.map((n) => ({ ...info(n), img: `${MODEL_V2}sharara/${n}.jpg` })),
 };
 
 export default function TryonWorkspace() {
@@ -123,6 +135,19 @@ export default function TryonWorkspace() {
   const [isSaved, setIsSaved] = useState(false);
 
   const [selectedModel, setSelectedModel] = useState(null); // model selection
+  const tapeRef = useRef(null);
+  // Slide the tape (not the page) so the picked woman sits in the middle -- also after a new
+  // outfit type, when the first one is picked again.
+  useEffect(() => {
+    const tape = tapeRef.current;
+    const on = tape?.querySelector('[aria-checked="true"]');
+    if (!on) return;
+    const left = Math.min(Math.max(on.offsetLeft - (tape.clientWidth - on.offsetWidth) / 2, 0), tape.scrollWidth - tape.clientWidth);
+    tape.scrollTo({ left, behavior: 'smooth' });
+    // Smooth scrolling is skipped by some browsers (a background tab, battery saver); land there anyway.
+    const t = setTimeout(() => { if (Math.abs(tape.scrollLeft - left) > 2) tape.scrollLeft = left; }, 500);
+    return () => clearTimeout(t);
+  }, [selectedModel, category]);
 
   // Dynamic Data
   const [defaultModels, setDefaultModels] = useState([]);
@@ -601,21 +626,34 @@ export default function TryonWorkspace() {
             </section>
           )}
 
-          <section className="px-5 py-4 md:pb-6">
-            <h3 className="text-[13px] font-semibold mb-2.5">Model</h3>
-            <div className="grid grid-cols-4 gap-2">
+          <section className="py-4 md:pb-6">
+            <h3 className="px-5 text-[13px] font-semibold mb-2.5">Model</h3>
+            {/* A tailor's tape: the women stand above the size each one wears, XS to XXL. It scrolls
+                sideways (the sidebar is too narrow for eight) and the picked one slides to the middle. */}
+            <div ref={tapeRef} className="relative flex gap-[3px] overflow-x-auto no-scrollbar snap-x snap-mandatory px-5 scroll-px-5" role="radiogroup" aria-label="Model">
               {models.map((model) => {
                 const on = selectedModel === model.name;
                 return (
-                  <button key={model.name} type="button" onClick={() => { setSelectedModel(model.name); setResultImageUrl(null); setTryonState('initial'); }}
-                    className="text-left" aria-pressed={on}>
-                    <img src={thumb(model.img, 320)} alt={model.name} onError={(e) => { e.target.style.visibility = 'hidden'; }}
-                      className={`w-full aspect-[3/4] object-cover rounded-md ring-2 transition-all ${on ? 'ring-ink' : 'ring-transparent opacity-80 hover:opacity-100'}`} />
-                    <span className={`block mt-1 text-[11.5px] leading-tight truncate ${on ? 'text-ink' : 'text-muted'}`}>{model.name}</span>
+                  <button key={model.name} type="button" role="radio" aria-checked={on} data-model={model.name}
+                    aria-label={model.size ? `${model.name}, size ${model.size}` : model.name}
+                    onClick={() => { setSelectedModel(model.name); setResultImageUrl(null); setTryonState('initial'); }}
+                    className="group shrink-0 w-[74px] snap-start text-center">
+                    <img src={thumb(model.img, 320)} alt="" onError={(e) => { e.target.style.visibility = 'hidden'; }}
+                      className={`block w-full h-[150px] object-cover object-top rounded-t-lg bg-[#e9dfd3] transition-[opacity,filter] duration-200 ${on ? '' : 'opacity-60 saturate-[.8] group-hover:opacity-100 group-hover:saturate-100'}`} />
+                    <span className={`tape-tick block pt-2 pb-1.5 ${on ? 'bg-ink text-white tape-tick-on' : 'bg-[#efe7d9] text-ink'}`}>
+                      <span className="block font-serif text-[19px] leading-none">{model.size || '\u00a0'}</span>
+                      <span className={`block mt-1 text-[11px] leading-tight truncate px-1 ${on ? 'text-[#d8cfc2]' : 'text-muted'}`}>{model.name}</span>
+                    </span>
                   </button>
                 );
               })}
             </div>
+            {(() => {
+              const m = models.find((x) => x.name === selectedModel);
+              return m?.about ? (
+                <p className="px-5 mt-2.5 text-[12.5px] text-muted"><span className="font-semibold text-ink">{m.name}</span>, size {m.size}. {m.about}</p>
+              ) : null;
+            })()}
           </section>
           </div>
           <div className="hidden md:block">{actionPanel}</div>

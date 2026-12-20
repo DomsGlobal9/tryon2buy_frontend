@@ -155,3 +155,7 @@ body:has(header[data-appbar]) button:not(:disabled):active { transform: scale(.9
   .hiw-bead.glide { transition: none; }
   .hiw-ink > :not(ol):not(ul), .hiw-ink li { animation: hiw-fade 150ms ease-out both; animation-delay: 0s !important; }
 }
+
+/* The model picker's tailor's tape: a row of fine ticks along the top edge of each size. */
+.tape-tick { background-image: repeating-linear-gradient(90deg, #c9b9a3 0 1px, transparent 1px 8px); background-size: 100% 7px; background-repeat: no-repeat; }
+.tape-tick-on { background-image: repeating-linear-gradient(90deg, #6b5d50 0 1px, transparent 1px 8px); }
