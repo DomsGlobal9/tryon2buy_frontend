@@ -670,7 +670,7 @@ export default function TryonWorkspace() {
                     return (
                       <button key={size} type="button" tabIndex={-1}
                         onClick={() => { const m = models.find((x) => x.size === size); if (m) { setSelectedModel(m.name); setResultImageUrl(null); setTryonState('initial'); } }}
-                        className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-6 min-w-7 px-1.5 rounded-full text-[11.5px] font-semibold transition-colors ${on ? 'bg-ink text-white' : 'bg-white text-muted hover:text-ink'}`}
+                        className={`tap-target absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-6 min-w-7 px-1.5 rounded-full text-[11.5px] font-semibold transition-colors ${on ? 'bg-ink text-white' : 'bg-white text-muted hover:text-ink'}`}
                         style={{ left: `${at(size) * 100}%` }} aria-label={`Size ${size}`}>
                         {size}
                       </button>

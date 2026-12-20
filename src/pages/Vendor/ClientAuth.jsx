@@ -75,7 +75,7 @@ export default function ClientAuth() {
   };
 
   return (
-    <div className="bg-[#1A1410] min-h-[100dvh] font-sans text-white flex flex-col items-center justify-center p-6 relative select-none">
+    <div className="bg-[#1A1410] min-h-[100dvh] font-sans text-white flex flex-col items-center justify-center p-6 relative overflow-hidden select-none">
       
       {/* Background patterns for premium B2B look */}
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-accent/10 rounded-full filter blur-[100px]" />

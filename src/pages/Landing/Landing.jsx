@@ -518,22 +518,22 @@ export default function Landing() {
           </div>
           <div>
             <h4 className="text-[11px] uppercase tracking-[2px] font-bold mb-6 text-[#a69c92]">Platform</h4>
-            <ul className="space-y-4">
-              <li><Link to="/login" className="text-[13px] text-[#a69c92] hover:text-white transition-colors">Merchant Login</Link></li>
-              <li><Link to="/login" className="text-[13px] text-[#a69c92] hover:text-white transition-colors">Create Account</Link></li>
-              <li><Link to="/about" className="text-[13px] text-[#a69c92] hover:text-white transition-colors">Technology</Link></li>
+            <ul>
+              <li><Link to="/login" className="inline-block py-2 text-[13px] text-[#a69c92] hover:text-white transition-colors">Merchant Login</Link></li>
+              <li><Link to="/login" className="inline-block py-2 text-[13px] text-[#a69c92] hover:text-white transition-colors">Create Account</Link></li>
+              <li><Link to="/about" className="inline-block py-2 text-[13px] text-[#a69c92] hover:text-white transition-colors">Technology</Link></li>
             </ul>
           </div>
           <div>
             <h4 className="text-[11px] uppercase tracking-[2px] font-bold mb-6 text-[#a69c92]">Contact & Legal</h4>
-            <ul className="space-y-4">
+            <ul>
               <li>
-                <a href="mailto:info@tryon2buy.com" className="text-[13px] text-[#a69c92] hover:text-white transition-colors">
+                <a href="mailto:info@tryon2buy.com" className="inline-block py-2 text-[13px] text-[#a69c92] hover:text-white transition-colors">
                   info@tryon2buy.com
                 </a>
               </li>
-              <li><Link to="/privacy" className="text-[13px] text-[#a69c92] hover:text-white transition-colors">Privacy Policy</Link></li>
-              <li><Link to="/terms" className="text-[13px] text-[#a69c92] hover:text-white transition-colors">Terms of Service</Link></li>
+              <li><Link to="/privacy" className="inline-block py-2 text-[13px] text-[#a69c92] hover:text-white transition-colors">Privacy Policy</Link></li>
+              <li><Link to="/terms" className="inline-block py-2 text-[13px] text-[#a69c92] hover:text-white transition-colors">Terms of Service</Link></li>
             </ul>
           </div>
         </div>

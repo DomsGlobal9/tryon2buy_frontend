@@ -16,12 +16,12 @@ export default function PublicFooter() {
           
           <div>
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#1A1410] mb-4">Solutions</h4>
-            <ul className="space-y-3">
-              <li><Link to="/saree" className="text-sm text-muted hover:text-accent transition-colors">Saree Try-On</Link></li>
-              <li><Link to="/lehenga" className="text-sm text-muted hover:text-accent transition-colors">Lehenga Try-On</Link></li>
-              <li><Link to="/anarkali" className="text-sm text-muted hover:text-accent transition-colors">Anarkali Try-On</Link></li>
-              <li><Link to="/sharara" className="text-sm text-muted hover:text-accent transition-colors">Sharara Try-On</Link></li>
-              <li><Link to="/kurti" className="text-sm text-muted hover:text-accent transition-colors">Kurti Try-On</Link></li>
+            <ul>
+              <li><Link to="/saree" className="inline-block py-2 text-sm text-muted hover:text-accent transition-colors">Saree Try-On</Link></li>
+              <li><Link to="/lehenga" className="inline-block py-2 text-sm text-muted hover:text-accent transition-colors">Lehenga Try-On</Link></li>
+              <li><Link to="/anarkali" className="inline-block py-2 text-sm text-muted hover:text-accent transition-colors">Anarkali Try-On</Link></li>
+              <li><Link to="/sharara" className="inline-block py-2 text-sm text-muted hover:text-accent transition-colors">Sharara Try-On</Link></li>
+              <li><Link to="/kurti" className="inline-block py-2 text-sm text-muted hover:text-accent transition-colors">Kurti Try-On</Link></li>
             </ul>
           </div>
 
@@ -29,10 +29,10 @@ export default function PublicFooter() {
 
           <div>
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#1A1410] mb-4">Company</h4>
-            <ul className="space-y-3">
-              <li><Link to="/about" className="text-sm text-muted hover:text-accent transition-colors">About Us</Link></li>
-              <li><a href="mailto:hello@tryon2buy.com" className="text-sm text-muted hover:text-accent transition-colors">Contact</a></li>
-              <li><Link to="/login" className="text-sm text-muted hover:text-accent transition-colors">Vendor Portal</Link></li>
+            <ul>
+              <li><Link to="/about" className="inline-block py-2 text-sm text-muted hover:text-accent transition-colors">About Us</Link></li>
+              <li><a href="mailto:hello@tryon2buy.com" className="inline-block py-2 text-sm text-muted hover:text-accent transition-colors">Contact</a></li>
+              <li><Link to="/login" className="inline-block py-2 text-sm text-muted hover:text-accent transition-colors">Vendor Portal</Link></li>
             </ul>
           </div>
         </div>
@@ -42,8 +42,8 @@ export default function PublicFooter() {
             &copy; {new Date().getFullYear()} TryOn2Buy. All rights reserved.
           </p>
           <div className="flex items-center gap-6">
-            <Link to="/privacy" className="text-xs text-muted hover:text-[#1A1410]">Privacy Policy</Link>
-            <Link to="/terms" className="text-xs text-muted hover:text-[#1A1410]">Terms of Service</Link>
+            <Link to="/privacy" className="inline-block py-2 text-xs text-muted hover:text-[#1A1410]">Privacy Policy</Link>
+            <Link to="/terms" className="inline-block py-2 text-xs text-muted hover:text-[#1A1410]">Terms of Service</Link>
           </div>
         </div>
       </div>
