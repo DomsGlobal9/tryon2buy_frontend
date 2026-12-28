@@ -324,7 +324,8 @@ function TryOnList({ room }) {
     const now = latest.current.find(x => x.key === key);
     if (now && now.liked !== item.liked) { sendRoomHeart(key); return; } // tapped again meanwhile
     setList(l => ({ ...l, items: l.items.map(x => (x.key === key && x.liked === item.liked ? { ...x, unsent: false } : x)) }));
-    if (!saved) refresh();                          // not taken as the room's: it may have ended
+    // Not taken as the room's: the link may have run out unnoticed, and this heart did not reach the staff.
+    if (!saved && (await refresh()) === 'ended') setEndedAsk({});
   };
 
   /** Ask the shop what is in the room now. 'ended' when the link has run out. */
