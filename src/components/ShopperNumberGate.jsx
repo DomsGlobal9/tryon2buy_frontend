@@ -30,7 +30,7 @@ const post = async (url, body) => {
   return out.data;
 };
 
-export default function ShopperNumberGate({ clientId, garmentTitle, garmentImageUrl, onProved }) {
+export default function ShopperNumberGate({ clientId, garmentTitle, garmentImageUrl, onProved, onSkip }) {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
@@ -104,6 +104,8 @@ export default function ShopperNumberGate({ clientId, garmentTitle, garmentImage
           </>
         )}
         {said ? <p role="status" className="text-[12.5px] text-muted">{said}</p> : null}
+        {/* Only where there is something to go back to: pieces that do not need the number. */}
+        {onSkip && <button type="button" className={`${quiet} self-center min-h-[44px]`} disabled={busy} onClick={onSkip}>Not now</button>}
       </div>
     </div>
   );
