@@ -21,9 +21,11 @@ export const KIOSK_ENABLED = false;
  * "Nothing to try on", which reads as the garment not being set up rather than as the wrong
  * host in a config file. Verified before changing it: the old host serves that suspended page,
  * this one answers with Inventory's own JSON.
+ *
+ * 29 Dec 2026: Inventory moved from Render to our own server, so this is its address there.
  */
 export const INVENTORY_API_URL =
-  import.meta.env.VITE_INVENTORY_API_URL || 'https://inventory-backend-1-ym8d.onrender.com';
+  import.meta.env.VITE_INVENTORY_API_URL || 'https://inventory-api.domsglobal.co';
 
 /**
  * Where a shopper who arrived from Inventory is allowed to be sent back to.
