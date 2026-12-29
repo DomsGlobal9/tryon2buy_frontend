@@ -2,6 +2,12 @@
 export const API_URL = import.meta.env.VITE_API_URL || '';
 
 /**
+ * Where our pictures are: our own server since 30 Dec 2026, Supabase before. The backgrounds, models
+ * and samples named in this app were moved there; older try-ons still have a Supabase link.
+ */
+export const PICTURES = 'https://images.domsglobal.co/tryon-pictures/';
+
+/**
  * The shop-floor kiosk is set aside for now (3 Dec 2026, the owner's decision; Inventory hid its side too).
  * Off: the Kiosk tab and the owner's kiosk page are hidden. The kiosk screen itself (/kiosk/...) and
  * its server routes stay, so a screen already set up keeps working. Set to true to bring it all back.

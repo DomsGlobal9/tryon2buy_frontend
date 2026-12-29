@@ -1,12 +1,13 @@
 import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import Dialog from './ui/Dialog';
+import { PICTURES } from '../config';
 
 // Real samples provided by user
-const realSampleSaree1 = "https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/garments/_DSC0149.jpg";
-const realSampleSaree2 = "https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/garments/91be8c6a-9213-4627-b78d-088db18a08f3.jpg";
-const realSampleBlouse1 = "https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/garments/blouse1.JPG";
-const realSampleBlouse2 = "https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/garments/blouse2.JPG";
+const realSampleSaree1 = `${PICTURES}garments/_DSC0149.jpg`;
+const realSampleSaree2 = `${PICTURES}garments/91be8c6a-9213-4627-b78d-088db18a08f3.jpg`;
+const realSampleBlouse1 = `${PICTURES}garments/blouse1.JPG`;
+const realSampleBlouse2 = `${PICTURES}garments/blouse2.JPG`;
 
 // Anarkali Samples
 const anarkaliFull1 = "https://res.cloudinary.com/doiezptnn/image/upload/v1784805925/content_3_oudsco.jpg";

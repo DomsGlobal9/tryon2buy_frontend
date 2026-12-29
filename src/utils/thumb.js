@@ -1,6 +1,6 @@
-import { API_URL } from '../config';
+import { API_URL, PICTURES } from '../config';
 
-const OUR_BUCKET = '.supabase.co/storage/v1/object/public/tryon-fits/';
+const OURS = [PICTURES, '.supabase.co/storage/v1/object/public/tryon-fits/'];
 
 /**
  * A smaller copy of one of our stored pictures, for cards and thumbnails.
@@ -10,6 +10,6 @@ const OUR_BUCKET = '.supabase.co/storage/v1/object/public/tryon-fits/';
  * @param {320|480|800} width
  */
 export function thumb(url, width = 480) {
-  if (!url || !url.includes(OUR_BUCKET)) return url;
+  if (!url || !OURS.some(place => url.includes(place))) return url;
   return `${API_URL}/api/tryon/thumb?w=${width}&src=${encodeURIComponent(url)}`;
 }

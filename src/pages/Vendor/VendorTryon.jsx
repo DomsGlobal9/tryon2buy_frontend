@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { API_URL } from '../../config';
+import { API_URL, PICTURES } from '../../config';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Upload, Camera, X, Shirt, Eye, Palette, RefreshCw } from 'lucide-react';
 import SafeLottie, { LOTTIE_FITTING } from '../../components/ui/SafeLottie';
@@ -38,20 +38,20 @@ const GENERATION_REQUEST_TIMEOUT_MS = 120000;
  * customer has already waited for it.
  */
 const BACKGROUND_OPTIONS = [
-  { id: 'bg1', name: 'Temple Colonnade', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg1.png' },
-  { id: 'bg2', name: 'Banana Leaf Mandap', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg10.png' },
-  { id: 'bg3', name: 'Rose Haveli Alcove', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg13.png' },
-  { id: 'bg4', name: 'Candlelit Barn Chapel', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg14.png' },
-  { id: 'bg5', name: 'Diwali Palace Corridor', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg2.png' },
-  { id: 'bg6', name: 'Marigold Haldi Stage', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg15.png' },
-  { id: 'bg7', name: 'Mountain Floral Aisle', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg16.png' },
-  { id: 'bg8', name: 'Marigold Temple Steps', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg17.png' },
-  { id: 'bg9', name: 'Haldi Flower Curtain', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg18.png' },
-  { id: 'bg10', name: 'Bougainvillea Courtyard', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg5.jpg' },
-  { id: 'bg11', name: 'Starlit Garden Aisle', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg20.png' },
-  { id: 'bg12', name: 'Sunflower Terrace Mandap', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg21.png' },
-  { id: 'bg13', name: 'Marigold Doorway', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg22.png' },
-  { id: 'bg14', name: 'Tuberose Gateway', image: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/bg23.png' }
+  { id: 'bg1', name: 'Temple Colonnade', image: `${PICTURES}bg1.png` },
+  { id: 'bg2', name: 'Banana Leaf Mandap', image: `${PICTURES}bg10.png` },
+  { id: 'bg3', name: 'Rose Haveli Alcove', image: `${PICTURES}bg13.png` },
+  { id: 'bg4', name: 'Candlelit Barn Chapel', image: `${PICTURES}bg14.png` },
+  { id: 'bg5', name: 'Diwali Palace Corridor', image: `${PICTURES}bg2.png` },
+  { id: 'bg6', name: 'Marigold Haldi Stage', image: `${PICTURES}bg15.png` },
+  { id: 'bg7', name: 'Mountain Floral Aisle', image: `${PICTURES}bg16.png` },
+  { id: 'bg8', name: 'Marigold Temple Steps', image: `${PICTURES}bg17.png` },
+  { id: 'bg9', name: 'Haldi Flower Curtain', image: `${PICTURES}bg18.png` },
+  { id: 'bg10', name: 'Bougainvillea Courtyard', image: `${PICTURES}bg5.jpg` },
+  { id: 'bg11', name: 'Starlit Garden Aisle', image: `${PICTURES}bg20.png` },
+  { id: 'bg12', name: 'Sunflower Terrace Mandap', image: `${PICTURES}bg21.png` },
+  { id: 'bg13', name: 'Marigold Doorway', image: `${PICTURES}bg22.png` },
+  { id: 'bg14', name: 'Tuberose Gateway', image: `${PICTURES}bg23.png` }
 ];
 
 const SHOWCASE_BLOUSES = [

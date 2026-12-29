@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { thumb } from '../../utils/thumb';
 import { Upload, Check, Camera, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { API_URL } from '../../config';
+import { API_URL, PICTURES } from '../../config';
 import VendorProfileModal from '../../components/VendorProfileModal';
 import { uploadSelfie } from '../../utils/imageUpload';
 import { userFacingMessage } from '../../utils/generationRecovery';
@@ -293,8 +293,8 @@ const VendorUpload = () => {
   const activeSlots = CATEGORY_SLOTS[category] || [];
   const DUPATTA_OPTIONS = [
     { url: null, name: 'As in the photos', note: 'No set drape' },
-    { url: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/lehanga_duppatta1.jpg', name: 'Single shoulder', note: 'Swept across the front' },
-    { url: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/lehangaduppatta2.jpg', name: 'Front pleat', note: 'Falls over one arm' },
+    { url: `${PICTURES}lehanga_duppatta1.jpg`, name: 'Single shoulder', note: 'Swept across the front' },
+    { url: `${PICTURES}lehangaduppatta2.jpg`, name: 'Front pleat', note: 'Falls over one arm' },
   ];
   const ready = !!title.trim() && !!category && !activeSlots.some(s => s.required && !garmentUploads[s.id]);
   const hint = !title.trim() ? 'Give the product a name to start.'

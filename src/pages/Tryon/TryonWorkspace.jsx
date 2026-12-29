@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { thumb } from '../../utils/thumb';
-import { API_URL } from '../../config';
+import { API_URL, PICTURES } from '../../config';
 import { Upload, Check, RefreshCw, X, Camera, Eye } from 'lucide-react';
 import { newClientRequestId, recoverGeneration, userFacingMessage, userFacingError } from '../../utils/generationRecovery';
 import { toUploadableJpeg, uploadSelfie, smallPreview } from '../../utils/imageUpload';
@@ -41,8 +41,8 @@ import PhotoGuide from '../../components/PhotoGuide';
 // Models -- the first two real saree default models, which DEFAULT_MODELS_BY_CATEGORY uses.
 // Only reached as fallbacks, but one of them is the human image a generation falls back to,
 // so it has to be a real picture of a person.
-const imgModelClassicStudio = "https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/default%20models/41.jpeg";
-const imgModelHeritageCourt = "https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/default%20models/42.jpeg";
+const imgModelClassicStudio = `${PICTURES}default%20models/41.jpeg`;
+const imgModelHeritageCourt = `${PICTURES}default%20models/42.jpeg`;
 
 // Shown in the preview when no model image is available.
 const imgSilhouetteIcon = imgModelClassicStudio;
@@ -59,7 +59,7 @@ const FALLBACK_SAREE_ICON = "https://images.unsplash.com/photo-1610030469983-98e
 // (petite to plus-size), skin tones (fair to deep) and hair -- the SAME eight across every outfit,
 // so a shop can keep one model through its catalogue. Made in the original studio, pose and
 // framing (tested: 10/10 on the result check). The old four per type stay in storage.
-const MODEL_V2 = "https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/default%20models/v2/";
+const MODEL_V2 = `${PICTURES}default%20models/v2/`;
 // Ordered by the size each woman wears, so the picker reads as a tailor's tape from XS to XXL.
 const MODEL_NAMES = ["meera", "priya", "ananya", "kavya", "farah", "lakshmi", "asha", "radha"];
 const MODEL_INFO = {
@@ -396,9 +396,9 @@ export default function TryonWorkspace() {
 
       // Smart Model Switch Logic for Lehenga Dupatta Styles
       if (category === 'LEHANGA' && sm && sm.images) {
-        if (selectedDupattaStyle === 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/lehanga_duppatta1.jpg') {
+        if (selectedDupattaStyle === `${PICTURES}lehanga_duppatta1.jpg`) {
           human_image_url = sm.images.style_1 || human_image_url;
-        } else if (selectedDupattaStyle === 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/lehangaduppatta2.jpg') {
+        } else if (selectedDupattaStyle === `${PICTURES}lehangaduppatta2.jpg`) {
           human_image_url = sm.images.style_2 || human_image_url;
         } else {
           human_image_url = sm.images.default || human_image_url;
@@ -487,8 +487,8 @@ export default function TryonWorkspace() {
   // 3. MAIN ATELIER / WORKSPACE FLOW
   const DUPATTA_OPTIONS = [
     { url: null, name: 'As in the photos', note: 'No set drape' },
-    { url: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/lehanga_duppatta1.jpg', name: 'Single shoulder', note: 'Swept across the front' },
-    { url: 'https://gsriztjnocjwgqkaxhhz.supabase.co/storage/v1/object/public/tryon-fits/lehangaduppatta2.jpg', name: 'Front pleat', note: 'Falls over one arm' },
+    { url: `${PICTURES}lehanga_duppatta1.jpg`, name: 'Single shoulder', note: 'Swept across the front' },
+    { url: `${PICTURES}lehangaduppatta2.jpg`, name: 'Front pleat', note: 'Falls over one arm' },
   ];
   const models = defaultModels.length > 0 ? defaultModels : [
     { name: 'Classic Studio', img: imgModelClassicStudio },
